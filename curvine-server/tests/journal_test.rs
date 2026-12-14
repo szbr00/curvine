@@ -22,7 +22,7 @@ use curvine_model::{
 use curvine_net::net::NetUtils;
 use curvine_raft::proto::raft::{AppliedIndex, FsmState, SnapshotData, SnapshotFileList};
 use curvine_raft::raft::storage::{AppStorage, ApplyMsg};
-use curvine_raft::raft::{NodeId, RaftPeer};
+use curvine_raft::raft::{NodeId, RaftPeer, RoleState};
 use curvine_runtime::common::{FileUtils, Logger, TimeSpent, Utils};
 use curvine_runtime::runtime::{AsyncRuntime, RpcRuntime};
 use curvine_server::master::fs::MasterFilesystem;
@@ -50,6 +50,14 @@ fn serialize_metrics_sensitive_test() -> MutexGuard<'static, ()> {
     METRICS_SENSITIVE_TESTS
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+// `JournalSystem::from_conf` starts without an election. These cases drive the
+// filesystem and loader directly, so make the node a serving leader instead of
+// waiting for a raft election, exactly as the in-crate unit tests do.
+fn promote_to_serving(fs: &MasterFilesystem) {
+    fs.master_monitor.set_role_for_test(RoleState::Leader);
+    assert!(fs.master_monitor.is_serving());
 }
 
 fn replay_entries(
@@ -328,6 +336,7 @@ fn test_journal_replay_consistency_between_leader_and_follower() -> CommonResult
     conf.change_test_meta_dir("meta-js1");
     let journal_system = JournalSystem::from_conf(&conf)?;
     let fs_leader = MasterFilesystem::with_js(&conf, &journal_system);
+    promote_to_serving(&fs_leader);
     let mnt_mgr1 = journal_system.mount_manager();
     fs_leader.add_test_worker(worker.clone());
 
@@ -404,7 +413,7 @@ fn test_raft_consensus_and_state_synchronization_between_two_masters() -> Common
     let mut wait = 30 * 1000;
     while wait > 0 {
         let start = TimeSpent::new();
-        if fs_monitor1.is_active() || fs_monitor2.is_active() {
+        if fs_monitor1.is_serving() || fs_monitor2.is_serving() {
             break;
         }
         wait -= start.used_ms();
@@ -412,9 +421,9 @@ fn test_raft_consensus_and_state_synchronization_between_two_masters() -> Common
     }
 
     let (active, standby, mnt_mgr) = {
-        if fs_monitor1.is_active() {
+        if fs_monitor1.is_serving() {
             (fs1, fs2, mnt_mgr1.clone())
-        } else if fs_monitor2.is_active() {
+        } else if fs_monitor2.is_serving() {
             (fs2, fs1, mnt_mgr2.clone())
         } else {
             return err_box!("Not found active master");
@@ -513,16 +522,16 @@ fn test_coalesced_add_block_replays_identically_on_follower() -> CommonResult<()
     let mut wait = 30 * 1000;
     while wait > 0 {
         let start = TimeSpent::new();
-        if fs_monitor1.is_active() || fs_monitor2.is_active() {
+        if fs_monitor1.is_serving() || fs_monitor2.is_serving() {
             break;
         }
         wait -= start.used_ms();
         thread::sleep(Duration::from_millis(100));
     }
 
-    let (active, standby, active_log) = if fs_monitor1.is_active() {
+    let (active, standby, active_log) = if fs_monitor1.is_serving() {
         (fs1, fs2, log_store1)
-    } else if fs_monitor2.is_active() {
+    } else if fs_monitor2.is_serving() {
         (fs2, fs1, log_store2)
     } else {
         return err_box!("Not found active master");
@@ -731,6 +740,7 @@ fn test_ufs_loader_mkdir_recreates_missing_ufs_parent() -> CommonResult<()> {
 
     let journal_system = JournalSystem::from_conf(&conf)?;
     let fs = MasterFilesystem::with_js(&conf, &journal_system);
+    promote_to_serving(&fs);
     let mount_manager = journal_system.mount_manager();
 
     let ufs_dir = std::env::temp_dir().join(format!(
@@ -804,6 +814,7 @@ fn new_ufs_loader_complete_env(
 
     let journal_system = JournalSystem::from_conf(&conf)?;
     let fs = MasterFilesystem::with_js(&conf, &journal_system);
+    promote_to_serving(&fs);
     fs.add_test_worker(WorkerInfo::default());
 
     let ufs_dir = std::env::temp_dir().join(format!(
@@ -1037,6 +1048,7 @@ fn test_master_restart_with_snapshot_recovery() -> CommonResult<()> {
     conf.change_test_meta_dir("meta-test-restart");
     let js = JournalSystem::from_conf(&conf)?;
     let fs = MasterFilesystem::with_js(&conf, &js);
+    promote_to_serving(&fs);
     let mnt_mgr = js.mount_manager();
     fs.add_test_worker(worker.clone());
 
@@ -1059,6 +1071,7 @@ fn test_master_restart_with_snapshot_recovery() -> CommonResult<()> {
     let js = reopen_journal_system(&conf)?;
     js.apply_snapshot()?;
     let fs = MasterFilesystem::with_js(&conf, &js);
+    promote_to_serving(&fs);
     let mnt_mgr = js.mount_manager();
     fs.add_test_worker(worker.clone());
     assert!(fs.exists("/a")?);
@@ -1117,6 +1130,7 @@ fn test_apply_snapshot_refuses_empty_over_populated_files() -> CommonResult<()> 
 
     let js = JournalSystem::from_conf(&conf)?;
     let fs = MasterFilesystem::with_js(&conf, &js);
+    promote_to_serving(&fs);
     fs.add_test_worker(WorkerInfo::default());
     let loader = js.journal_loader();
     let rt = AsyncRuntime::single();
