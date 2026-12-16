@@ -43,6 +43,7 @@ type FuseManager struct {
 	mountState  *MountState
 	processes   map[string]*FuseProcess // key: mnt-path@cluster-id
 	mutex       sync.RWMutex
+	lifecycle   keyedLifecycleLocks
 	healthCheck *HealthChecker
 
 	// Recovery decisions are seams so the branch selection can be tested
@@ -118,26 +119,36 @@ func getProcessKey(mntPath, clusterID string) string {
 // point. It reuses a live daemon after PID takeover (SIGUSR1 hot restart),
 // restages a stale mount, and records the effective PID in the mount state.
 func (fm *FuseManager) StartFuseProcess(ctx context.Context, mntPath, clusterID, masterAddrs, fsPath string, fuseParams map[string]string) error {
-	fm.mutex.Lock()
 	key := getProcessKey(mntPath, clusterID)
+	unlockKey, lockErr := fm.lifecycle.acquire(ctx, key)
+	if lockErr != nil {
+		return lockErr
+	}
+	defer unlockKey()
 
-	proc, live := fm.reconcileLocked(key, mntPath, clusterID, nil)
+	proc, live := fm.reconcile(key, mntPath, clusterID, nil)
 	if live {
 		healthy, err := fm.mountReadyForReuse(mntPath)
 		if err != nil {
-			fm.mutex.Unlock()
 			return err
 		}
 		if healthy {
-			fm.mutex.Unlock()
 			klog.Infof("FUSE mount %s is already live (PID: %d), reusing", mntPath, proc.PID)
 			return fm.syncMountState(proc, masterAddrs, fsPath)
 		}
 		klog.Warningf("FUSE process %s (PID: %d) is alive but mount %s is not usable, restaging", key, proc.PID, mntPath)
-		fm.killProcessLocked(proc)
-		delete(fm.processes, key)
-	} else if _, exists := fm.processes[key]; exists {
-		delete(fm.processes, key)
+		fm.killProcess(proc)
+		fm.mutex.Lock()
+		if current, ok := fm.processes[key]; ok && current == proc {
+			delete(fm.processes, key)
+		}
+		fm.mutex.Unlock()
+	} else {
+		fm.mutex.Lock()
+		if _, exists := fm.processes[key]; exists {
+			delete(fm.processes, key)
+		}
+		fm.mutex.Unlock()
 	}
 
 	// A stale daemon discovered outside the process map must not race with the
@@ -153,11 +164,9 @@ func (fm *FuseManager) StartFuseProcess(ctx context.Context, mntPath, clusterID,
 	// leftovers in an unmounted directory are cleared.
 	reuse, err := fm.prepareMountPoint(mntPath, key)
 	if err != nil {
-		fm.mutex.Unlock()
 		return err
 	}
 	if reuse {
-		fm.mutex.Unlock()
 		return nil
 	}
 
@@ -174,7 +183,6 @@ func (fm *FuseManager) StartFuseProcess(ctx context.Context, mntPath, clusterID,
 		FuseParams:  fuseParams,
 	})
 	if err != nil {
-		fm.mutex.Unlock()
 		return err
 	}
 	if proc.MntPath == "" {
@@ -192,6 +200,7 @@ func (fm *FuseManager) StartFuseProcess(ctx context.Context, mntPath, clusterID,
 	if proc.StartedAt.IsZero() {
 		proc.StartedAt = time.Now()
 	}
+	fm.mutex.Lock()
 	fm.processes[key] = proc
 	fm.mutex.Unlock()
 
@@ -338,15 +347,18 @@ func (fm *FuseManager) updateStatePID(mntPath, clusterID string, pid int) error 
 // mount key are live and its persisted PID is current. It never spawns a
 // daemon; callers use it to avoid publishing through a dead mount.
 func (fm *FuseManager) MountReady(mntPath, clusterID string) (bool, error) {
-	fm.mutex.Lock()
 	key := getProcessKey(mntPath, clusterID)
-	proc, live := fm.reconcileLocked(key, mntPath, clusterID, nil)
+	unlockKey, lockErr := fm.lifecycle.acquire(context.Background(), key)
+	if lockErr != nil {
+		return false, lockErr
+	}
+	defer unlockKey()
+
+	proc, live := fm.reconcile(key, mntPath, clusterID, nil)
 	if !live {
-		fm.mutex.Unlock()
 		return false, nil
 	}
 	healthy, err := fm.mountReadyForReuse(mntPath)
-	fm.mutex.Unlock()
 	if err != nil || !healthy {
 		return false, err
 	}
@@ -367,11 +379,16 @@ func (fm *FuseManager) MountReady(mntPath, clusterID string) (bool, error) {
 
 // StopFuseProcess stops a FUSE process and clears its mount state.
 func (fm *FuseManager) StopFuseProcess(mntPath, clusterID string) error {
-	fm.mutex.Lock()
-	defer fm.mutex.Unlock()
-
 	key := getProcessKey(mntPath, clusterID)
+	unlockKey, lockErr := fm.lifecycle.acquire(context.Background(), key)
+	if lockErr != nil {
+		return lockErr
+	}
+	defer unlockKey()
+
+	fm.mutex.RLock()
 	proc, exists := fm.processes[key]
+	fm.mutex.RUnlock()
 	if !exists {
 		klog.Warningf("FUSE process not found for %s, cleaning up mount and state", key)
 	}
@@ -385,11 +402,15 @@ func (fm *FuseManager) StopFuseProcess(mntPath, clusterID string) error {
 	}
 
 	if exists {
-		fm.killProcessLocked(proc)
+		fm.killProcess(proc)
 		if proc.adopted {
 			reapAdoptedProcess(proc)
 		}
-		delete(fm.processes, key)
+		fm.mutex.Lock()
+		if current, ok := fm.processes[key]; ok && current == proc {
+			delete(fm.processes, key)
+		}
+		fm.mutex.Unlock()
 	}
 	// Stop a successor or stray daemon still serving this mount point.
 	for _, info := range fm.discoverFuseProcesses(mntPath) {
@@ -461,7 +482,7 @@ func (fm *FuseManager) killPID(pid int) error {
 	return syscall.Kill(pid, syscall.SIGKILL)
 }
 
-func (fm *FuseManager) killProcessLocked(proc *FuseProcess) {
+func (fm *FuseManager) killProcess(proc *FuseProcess) {
 	if proc == nil {
 		return
 	}
@@ -470,18 +491,22 @@ func (fm *FuseManager) killProcessLocked(proc *FuseProcess) {
 	}
 }
 
-// reconcileLocked keeps the process map in sync with a live daemon for the
-// mount. An owned PID that is still alive is trusted; otherwise /proc is
-// scanned for a successor (SIGUSR1 hot restart spawns a new process on the same
-// --mnt-path). It never deletes the caller's dead map entry when no successor
-// exists: exit handling owns that transition and the persisted PID update.
-func (fm *FuseManager) reconcileLocked(key, mntPath, clusterID string, fallback *FuseProcess) (*FuseProcess, bool) {
-	if existing, ok := fm.processes[key]; ok && fm.processAlive(existing) {
+// reconcile keeps the process map in sync with a live daemon for the mount.
+// Callers hold the per-mount lifecycle lock. An owned PID that is still alive
+// is trusted; otherwise /proc is scanned for a successor (SIGUSR1 hot restart
+// spawns a new process on the same --mnt-path). It never deletes the caller's
+// dead map entry when no successor exists: exit handling owns that transition
+// and the persisted PID update.
+func (fm *FuseManager) reconcile(key, mntPath, clusterID string, fallback *FuseProcess) (*FuseProcess, bool) {
+	fm.mutex.RLock()
+	existing, exists := fm.processes[key]
+	fm.mutex.RUnlock()
+	if exists && fm.processAlive(existing) {
 		return existing, true
 	}
 
 	var old *FuseProcess
-	if existing, ok := fm.processes[key]; ok {
+	if exists {
 		old = existing
 	} else if fallback != nil {
 		old = fallback
@@ -510,7 +535,9 @@ func (fm *FuseManager) reconcileLocked(key, mntPath, clusterID string, fallback 
 		adopted.MasterAddrs = old.MasterAddrs
 		adopted.FSPath = old.FSPath
 	}
+	fm.mutex.Lock()
 	fm.processes[key] = adopted
+	fm.mutex.Unlock()
 	return adopted, true
 }
 
@@ -560,9 +587,9 @@ func isDeadFuseProbeError(err error) bool {
 	return errors.Is(err, syscall.ENOTCONN) || errors.Is(err, syscall.ENOENT) || errors.Is(err, syscall.EBADF)
 }
 
-// prepareMountPoint decides what to do with an existing mount point. It runs
-// with fm.mutex held, so it only does bounded work: one mount-table read, an
-// optional lazy unmount and directory removal.
+// prepareMountPoint decides what to do with an existing mount point. Callers
+// hold the per-mount lifecycle lock; map access is guarded separately and the
+// long operations run without the manager-wide lock.
 //
 // A mount that is not in the process map cannot be adopted: embedded mode runs
 // the daemon as this container's child, so the mount belongs to a previous
@@ -570,12 +597,19 @@ func isDeadFuseProbeError(err error) bool {
 // StopFuseProcess blind to it. Only a mount owned by a running process is
 // reused; everything else is detached and restaged.
 func (fm *FuseManager) prepareMountPoint(mntPath, key string) (bool, error) {
-	if proc, exists := fm.processes[key]; exists {
+	fm.mutex.RLock()
+	proc, exists := fm.processes[key]
+	fm.mutex.RUnlock()
+	if exists {
 		if fm.processAlive(proc) {
 			klog.Infof("Mount point %s is in use by our FUSE process (PID: %d), will reuse", mntPath, proc.PID)
 			return true, nil
 		}
-		delete(fm.processes, key)
+		fm.mutex.Lock()
+		if current, ok := fm.processes[key]; ok && current == proc {
+			delete(fm.processes, key)
+		}
+		fm.mutex.Unlock()
 	}
 
 	mounted, err := fm.mountedInTable(mntPath)
@@ -784,6 +818,11 @@ func (fm *FuseManager) handleProcessExit(key string, proc *FuseProcess) {
 	if proc == nil {
 		return
 	}
+	unlockKey, lockErr := fm.lifecycle.acquire(context.Background(), key)
+	if lockErr != nil {
+		return
+	}
+	defer unlockKey()
 
 	fm.mutex.Lock()
 	current, ok := fm.processes[key]
@@ -804,15 +843,14 @@ func (fm *FuseManager) handleProcessExit(key string, proc *FuseProcess) {
 
 	deadline := time.Now().Add(fm.exitReconcileTimeout)
 	for {
-		fm.mutex.Lock()
+		fm.mutex.RLock()
 		current, ok = fm.processes[key]
+		fm.mutex.RUnlock()
 		if !ok || current != proc {
-			fm.mutex.Unlock()
 			return
 		}
-		adopted, live := fm.reconcileLocked(key, proc.MntPath, proc.ClusterID, proc)
+		adopted, live := fm.reconcile(key, proc.MntPath, proc.ClusterID, proc)
 		if live {
-			fm.mutex.Unlock()
 			klog.Infof("Adopted FUSE successor for %s: PID %d -> %d", key, proc.PID, adopted.PID)
 			if err := fm.updateStatePID(proc.MntPath, adopted.ClusterID, adopted.PID); err != nil {
 				klog.Warningf("Failed to persist adopted FUSE PID for %s: %v", proc.MntPath, err)
@@ -820,7 +858,6 @@ func (fm *FuseManager) handleProcessExit(key string, proc *FuseProcess) {
 			go fm.watchAdoptedProcess(key, adopted)
 			return
 		}
-		fm.mutex.Unlock()
 		if fm.exitReconcileTimeout <= 0 || !time.Now().Before(deadline) {
 			break
 		}

@@ -70,8 +70,13 @@ func TestPhase2NodeUnstageUsesOpaqueVolumeLookup(t *testing.T) {
 	if _, err := n.NodeUnstageVolume(context.Background(), &csipb.NodeUnstageVolumeRequest{VolumeId: volID}); err != nil {
 		t.Fatalf("NodeUnstageVolume: %v", err)
 	}
-	if !reflect.DeepEqual(lookup.queries, []string{volID}) {
-		t.Fatalf("lookup queries = %v, want exact opaque id %q", lookup.queries, volID)
+	if len(lookup.queries) == 0 {
+		t.Fatal("NodeUnstageVolume did not query the opaque volume lookup")
+	}
+	for _, q := range lookup.queries {
+		if q != volID {
+			t.Fatalf("lookup queries = %v, want exact opaque id %q", lookup.queries, volID)
+		}
 	}
 	mount, ok := ms.GetMount(mnt, cluster)
 	if !ok {

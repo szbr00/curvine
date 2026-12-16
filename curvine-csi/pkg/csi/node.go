@@ -47,6 +47,8 @@ type nodeService struct {
 	k8sClient   *K8sClient
 	// volumeLookup resolves an opaque volume ID to its owning mount.
 	volumeLookup volumeMountLookup
+	// lifecycle serializes operations per mount key without blocking other mounts.
+	lifecycle keyedLifecycleLocks
 	// Recovery seams; nil means the package implementations.
 	mountedInTable func(string) (bool, error)
 	lazyUnmount    func(string) error
@@ -97,14 +99,17 @@ func newNodeService(nodeID string) (*nodeService, error) {
 	}, nil
 }
 
-// Two ways use curvine
-// 1. curvine path -> node staging path -> pod target path
-// 2. curvine path -> pod target path
-// NodeStageVolume is called by the CO when a workload that wants to use the specified volume is placed (scheduled) on a node.
-func (n *nodeService) NodeStageVolume(ctx context.Context, request *csi.NodeStageVolumeRequest) (*csi.NodeStageVolumeResponse, error) {
-	requestID := generateRequestID()
-	klog.Infof("RequestID: %s, NodeStageVolume called with request: %+v", requestID, request)
+type stagePlan struct {
+	volumeID    string
+	mntPath     string
+	clusterID   string
+	masterAddrs string
+	fsPath      string
+	fuseParams  map[string]string
+	stagingPath string
+}
 
+func (n *nodeService) planStage(ctx context.Context, requestID string, request *csi.NodeStageVolumeRequest) (*stagePlan, error) {
 	volumeID := request.GetVolumeId()
 	if len(volumeID) == 0 {
 		klog.Errorf("RequestID: %s, Volume ID not provided in NodeStageVolume request", requestID)
@@ -197,31 +202,65 @@ func (n *nodeService) NodeStageVolume(ctx context.Context, request *csi.NodeStag
 	klog.Infof("RequestID: %s, Generated mnt-path: %s (mount-key: %s, cluster-id: %s, master-addrs: %s, fs-path: %s)",
 		requestID, mntPath, mountKey, clusterID, masterAddrs, fsPathToMount)
 
+	return &stagePlan{
+		volumeID:    volumeID,
+		mntPath:     mntPath,
+		clusterID:   clusterID,
+		masterAddrs: masterAddrs,
+		fsPath:      fsPathToMount,
+		fuseParams:  fuseParams,
+		stagingPath: request.GetStagingTargetPath(),
+	}, nil
+}
+
+func (n *nodeService) stageVolumeLocked(ctx context.Context, requestID string, plan *stagePlan) error {
 	// Ensure a healthy FUSE process serves this mount key. StartFuseProcess
 	// verifies the live process, mount table and connection before reusing the
 	// mount, adopts a SIGUSR1 hot-restart successor, and restages a dead mount.
 	klog.Infof("RequestID: %s, Ensuring FUSE process for cluster: %s, mounting curvine path: %s to: %s",
-		requestID, clusterID, fsPathToMount, mntPath)
-	if err := n.fuseManager.StartFuseProcess(ctx, mntPath, clusterID, masterAddrs, fsPathToMount, fuseParams); err != nil {
+		requestID, plan.clusterID, plan.fsPath, plan.mntPath)
+	if err := n.fuseManager.StartFuseProcess(ctx, plan.mntPath, plan.clusterID, plan.masterAddrs, plan.fsPath, plan.fuseParams); err != nil {
 		klog.Errorf("RequestID: %s, Failed to start FUSE process: %v", requestID, err)
-		return nil, status.Errorf(codes.Unavailable, "Failed to start FUSE process: %v", err)
+		return status.Errorf(codes.Unavailable, "Failed to start FUSE process: %v", err)
 	}
 
 	// Register the Stage-to-Unstage reference before any later Stage step can
 	// fail, so a static PV with an opaque handle remains discoverable for cleanup.
-	if err := n.mountState.AddStageVolume(mntPath, clusterID, volumeID); err != nil {
+	if err := n.mountState.AddStageVolume(plan.mntPath, plan.clusterID, plan.volumeID); err != nil {
 		klog.Errorf("RequestID: %s, Failed to record stage volume reference: %v", requestID, err)
-		return nil, status.Errorf(codes.Unavailable, "Failed to record stage volume reference: %v", err)
+		return status.Errorf(codes.Unavailable, "Failed to record stage volume reference: %v", err)
 	}
 
 	// Create staging directory
-	stagingPath := request.GetStagingTargetPath()
-	if err := os.MkdirAll(stagingPath, 0750); err != nil {
-		klog.Errorf("RequestID: %s, Failed to create staging directory at %s: %v", requestID, stagingPath, err)
-		return nil, status.Errorf(codes.Internal, "Failed to create staging directory at %s: %v", stagingPath, err)
+	if err := os.MkdirAll(plan.stagingPath, 0750); err != nil {
+		klog.Errorf("RequestID: %s, Failed to create staging directory at %s: %v", requestID, plan.stagingPath, err)
+		return status.Errorf(codes.Internal, "Failed to create staging directory at %s: %v", plan.stagingPath, err)
 	}
+	return nil
+}
 
-	klog.Infof("RequestID: %s, Successfully staged volume: %s", requestID, volumeID)
+// Two ways use curvine
+// 1. curvine path -> node staging path -> pod target path
+// 2. curvine path -> pod target path
+// NodeStageVolume is called by the CO when a workload that wants to use the specified volume is placed (scheduled) on a node.
+func (n *nodeService) NodeStageVolume(ctx context.Context, request *csi.NodeStageVolumeRequest) (*csi.NodeStageVolumeResponse, error) {
+	requestID := generateRequestID()
+	klog.Infof("RequestID: %s, NodeStageVolume called with request: %+v", requestID, request)
+
+	plan, err := n.planStage(ctx, requestID, request)
+	if err != nil {
+		return nil, err
+	}
+	unlock, lockErr := n.lifecycle.acquire(ctx, getMountKey(plan.mntPath, plan.clusterID))
+	if lockErr != nil {
+		return nil, status.FromContextError(lockErr).Err()
+	}
+	defer unlock()
+
+	if err := n.stageVolumeLocked(ctx, requestID, plan); err != nil {
+		return nil, err
+	}
+	klog.Infof("RequestID: %s, Successfully staged volume: %s", requestID, plan.volumeID)
 	return &csi.NodeStageVolumeResponse{}, nil
 }
 
@@ -241,36 +280,53 @@ func (n *nodeService) NodeUnstageVolume(ctx context.Context, request *csi.NodeUn
 	// authoritative ownership record. A cluster can also have several mounts
 	// (different fs-path or FUSE parameters), so picking the first by cluster-id
 	// can select another mount and leave this volume's FUSE and state behind.
-	mountInfo, exists := n.lookupVolumeMount(volumeID)
-	if !exists {
-		klog.Infof("RequestID: %s, No mount owns volume %s, treating as already unstaged", requestID, volumeID)
-		return &csi.NodeUnstageVolumeResponse{}, nil
-	}
-	mntPath := mountInfo.MntPath
-	clusterID := mountInfo.ClusterID
-	if mntPath == "" {
-		klog.Warningf("RequestID: %s, mnt-path not found in mount state, skipping cleanup", requestID)
-		return &csi.NodeUnstageVolumeResponse{}, nil
-	}
-
-	// Remove volume from mount state
-	if err := n.mountState.RemoveVolume(mntPath, clusterID, volumeID); err != nil {
-		klog.Warningf("RequestID: %s, Failed to remove volume from mount state: %v", requestID, err)
-	}
-
-	// Check reference count
-	mountInfo, exists = n.mountState.GetMount(mntPath, clusterID)
-	if exists && mountInfo.RefCount == 0 && len(mountInfo.StageVolumes) == 0 {
-		// No more published or staged volumes use this mount; stop FUSE process.
-		klog.Infof("RequestID: %s, No more volumes using mount point %s@%s, stopping FUSE process",
-			requestID, mntPath, clusterID)
-		if err := n.fuseManager.StopFuseProcess(mntPath, clusterID); err != nil {
-			klog.Warningf("RequestID: %s, Failed to stop FUSE process: %v", requestID, err)
+	for {
+		mountInfo, exists := n.lookupVolumeMount(volumeID)
+		if !exists {
+			klog.Infof("RequestID: %s, No mount owns volume %s, treating as already unstaged", requestID, volumeID)
+			return &csi.NodeUnstageVolumeResponse{}, nil
 		}
-	}
+		mntPath := mountInfo.MntPath
+		clusterID := mountInfo.ClusterID
+		if mntPath == "" {
+			klog.Warningf("RequestID: %s, mnt-path not found in mount state, skipping cleanup", requestID)
+			return &csi.NodeUnstageVolumeResponse{}, nil
+		}
 
-	klog.Infof("RequestID: %s, Successfully unstaged volume: %s", requestID, volumeID)
-	return &csi.NodeUnstageVolumeResponse{}, nil
+		unlock, lockErr := n.lifecycle.acquire(ctx, getMountKey(mntPath, clusterID))
+		if lockErr != nil {
+			return nil, status.FromContextError(lockErr).Err()
+		}
+		current, stillExists := n.lookupVolumeMount(volumeID)
+		if !stillExists {
+			unlock()
+			return &csi.NodeUnstageVolumeResponse{}, nil
+		}
+		if current.MntPath != mntPath || current.ClusterID != clusterID {
+			unlock()
+			continue
+		}
+
+		// Remove volume from mount state
+		if err := n.mountState.RemoveVolume(mntPath, clusterID, volumeID); err != nil {
+			klog.Warningf("RequestID: %s, Failed to remove volume from mount state: %v", requestID, err)
+		}
+
+		// Check reference count
+		mountInfo, exists = n.mountState.GetMount(mntPath, clusterID)
+		if exists && mountInfo.RefCount == 0 && len(mountInfo.StageVolumes) == 0 {
+			// No more published or staged volumes use this mount; stop FUSE process.
+			klog.Infof("RequestID: %s, No more volumes using mount point %s@%s, stopping FUSE process",
+				requestID, mntPath, clusterID)
+			if err := n.fuseManager.StopFuseProcess(mntPath, clusterID); err != nil {
+				klog.Warningf("RequestID: %s, Failed to stop FUSE process: %v", requestID, err)
+			}
+		}
+		unlock()
+
+		klog.Infof("RequestID: %s, Successfully unstaged volume: %s", requestID, volumeID)
+		return &csi.NodeUnstageVolumeResponse{}, nil
+	}
 }
 
 // NodePublishVolume mounts the volume on the node.
@@ -365,53 +421,8 @@ func (n *nodeService) NodePublishVolume(ctx context.Context, request *csi.NodePu
 	mountKey := GenerateMountKeyWithFuseParams(masterAddrs, fsPath, fuseParams)
 	mntPath := ComputeFuseMntPath(mountKey)
 
-	// Ensure the shared mount point is live before publishing. State alone is
-	// not evidence: after a FUSE connection abort the persisted PID can be
-	// stale while the mount is dead, and binding its ordinary directory would
-	// silently publish an empty local filesystem.
-	klog.Infof("RequestID: %s, Checking mount liveness for mntPath: %s, clusterID: %s, curvine-path: %s",
-		requestID, mntPath, clusterID, curvinePath)
-	ready, err := n.fuseManager.MountReady(mntPath, clusterID)
-	if err != nil {
-		klog.Errorf("RequestID: %s, Failed to verify FUSE mount: %v", requestID, err)
-		return nil, status.Errorf(codes.Unavailable, "Failed to verify FUSE mount: %v", err)
-	}
-	if !ready {
-		klog.Infof("RequestID: %s, FUSE mount is not live, staging volume", requestID)
-		// Merge volumeContext into publishContext for NodeStageVolume
-		mergedPublishContext := make(map[string]string)
-		for k, v := range publishContext {
-			mergedPublishContext[k] = v
-		}
-		for k, v := range volumeContext {
-			if _, exists := mergedPublishContext[k]; !exists {
-				mergedPublishContext[k] = v
-			}
-		}
-		stageReq := &csi.NodeStageVolumeRequest{
-			VolumeId:          volumeID,
-			StagingTargetPath: mntPath,
-			PublishContext:    mergedPublishContext,
-			VolumeContext:     volumeContext,
-		}
-		klog.Infof("RequestID: %s, Calling NodeStageVolume from NodePublishVolume", requestID)
-		if _, err := n.NodeStageVolume(ctx, stageReq); err != nil {
-			klog.Errorf("RequestID: %s, Failed to stage volume: %v", requestID, err)
-			return nil, err
-		}
-		ready, err = n.fuseManager.MountReady(mntPath, clusterID)
-		if err != nil || !ready {
-			klog.Errorf("RequestID: %s, FUSE mount %s is not ready after staging: ready=%v err=%v",
-				requestID, mntPath, ready, err)
-			return nil, status.Errorf(codes.Unavailable, "FUSE mount not ready after staging")
-		}
-		klog.Infof("RequestID: %s, NodeStageVolume completed successfully", requestID)
-	}
-
-	// Calculate host sub-path based on fs-path.
-	// fs-path and curvine-path were validated and normalised above; the
-	// containment check uses path components, so "/data" and "/database" are
-	// not treated as parent/child.
+	// Validate the host sub-path before probing or starting any mount. A bad PV
+	// path mapping must fail without creating FUSE processes or host directories.
 	relativePath, err := CurvineSubPath(fsPath, curvinePath)
 	if err != nil {
 		klog.Errorf("RequestID: %s, curvine-path %s is not within fs-path %s: %v",
@@ -426,6 +437,60 @@ func (n *nodeService) NodePublishVolume(ctx context.Context, request *csi.NodePu
 	}
 	klog.Infof("RequestID: %s, Calculated host sub-path: %s (mnt-path: %s, fs-path: %s, curvine-path: %s)",
 		requestID, hostSubPath, mntPath, fsPath, curvinePath)
+
+	unlock, lockErr := n.lifecycle.acquire(ctx, getMountKey(mntPath, clusterID))
+	if lockErr != nil {
+		return nil, status.FromContextError(lockErr).Err()
+	}
+	defer unlock()
+
+	// Ensure the shared mount point is live before publishing. State alone is
+	// not evidence: after a FUSE connection abort the persisted PID can be
+	// stale while the mount is dead, and binding its ordinary directory would
+	// silently publish an empty local filesystem.
+	klog.Infof("RequestID: %s, Checking mount liveness for mntPath: %s, clusterID: %s, curvine-path: %s",
+		requestID, mntPath, clusterID, curvinePath)
+	ready, err := n.fuseManager.MountReady(mntPath, clusterID)
+	if err != nil {
+		klog.Errorf("RequestID: %s, Failed to verify FUSE mount: %v", requestID, err)
+		return nil, status.Errorf(codes.Unavailable, "Failed to verify FUSE mount: %v", err)
+	}
+	if !ready {
+		klog.Infof("RequestID: %s, FUSE mount is not live, staging volume", requestID)
+		mergedPublishContext := make(map[string]string)
+		for k, v := range publishContext {
+			mergedPublishContext[k] = v
+		}
+		for k, v := range volumeContext {
+			if _, exists := mergedPublishContext[k]; !exists {
+				mergedPublishContext[k] = v
+			}
+		}
+		plan, planErr := n.planStage(ctx, requestID, &csi.NodeStageVolumeRequest{
+			VolumeId:          volumeID,
+			StagingTargetPath: mntPath,
+			PublishContext:    mergedPublishContext,
+			VolumeContext:     volumeContext,
+		})
+		if planErr != nil {
+			return nil, planErr
+		}
+		if plan.mntPath != mntPath || plan.clusterID != clusterID {
+			return nil, status.Errorf(codes.InvalidArgument,
+				"publish mount %s@%s does not match planned mount %s@%s",
+				mntPath, clusterID, plan.mntPath, plan.clusterID)
+		}
+		if err := n.stageVolumeLocked(ctx, requestID, plan); err != nil {
+			return nil, err
+		}
+		ready, err = n.fuseManager.MountReady(mntPath, clusterID)
+		if err != nil || !ready {
+			klog.Errorf("RequestID: %s, FUSE mount %s is not ready after staging: ready=%v err=%v",
+				requestID, mntPath, ready, err)
+			return nil, status.Errorf(codes.Unavailable, "FUSE mount not ready after staging")
+		}
+		klog.Infof("RequestID: %s, NodeStageVolume completed successfully", requestID)
+	}
 
 	// Check if sub-path exists (should be created by Controller in remote storage)
 	klog.Infof("RequestID: %s, Checking if sub-path exists: %s", requestID, hostSubPath)
@@ -518,6 +583,12 @@ func (n *nodeService) NodeUnpublishVolume(ctx context.Context, request *csi.Node
 		klog.Errorf("RequestID: %s, Target path not provided for volume ID: %s", requestID, volumeID)
 		return nil, status.Error(codes.InvalidArgument, "Target path not provided")
 	}
+
+	unlock, lockErr := n.lifecycle.acquire(ctx, "target:"+target)
+	if lockErr != nil {
+		return nil, status.FromContextError(lockErr).Err()
+	}
+	defer unlock()
 
 	// Decide mounted-ness from the mount table, never from stat/mountpoint:
 	// a bind target whose FUSE daemon died returns ENOTCONN to stat, and
