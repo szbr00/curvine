@@ -1,0 +1,12 @@
+# 实验总索引
+
+> 只追加；按时间倒序或正序均可，但不得删除历史记录。
+
+| 实验编号 | 日期 | 阶段 | 基线 | 分支/commit | 镜像 | 结果 | 决策 | 记录 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| EXP-000 | 2026-12-16 | Phase 0 基线冻结 | - | `feature/csi-stability` / `da827bc` | `127.0.0.1:5000/curvine-test/runtime:c67bcba7-r4` | 基线建立完成 | 保留为基线 | [EXP-000-baseline-r4](./runs/EXP-000-baseline-r4/README.md) |
+| EXP-001 | 待执行 | Phase 1a P1-5 | EXP-000 | `exp/csi-internal-refactor` | 待构建 | - | - | - |
+| EXP-002 | 待执行 | Phase 1b P1-4 | EXP-000 / EXP-001 | `exp/csi-internal-refactor` | 待构建 | - | - | - |
+| EXP-003 | 待执行 | Phase 2 低风险核心重构 | 最近通过阶段 | `exp/csi-internal-refactor` | 待构建 | - | - | - |
+| EXP-004 | 待执行 | Phase 3 保守 Reconciler | 最近通过阶段 | `exp/csi-internal-refactor` | 待构建 | - | - | - |
+| EXP-005 | 有条件探索 | Phase 4 可选异步/journal | 最近通过阶段 | `exp/csi-internal-refactor` | - | - | - | - |

@@ -1,0 +1,126 @@
+# 分阶段路线、验收门与回退策略
+
+> 原则：每阶段独立提交、独立实验记录、独立 tag；前一阶段未通过门禁不进入下一阶段。
+
+## 阶段总览
+
+| 阶段 | 实验 | 重点 | 风险 | 状态 |
+| --- | --- | --- | --- | --- |
+| Phase 0 | EXP-000 | 冻结 r4 基线、保存点、文档与报告归档 | 无代码改动 | 已建立 |
+| Phase 1a | EXP-001 | P1-5 静态 PV 清理与不透明卷查找 | 低 | 待执行 |
+| Phase 1b | EXP-002 | P1-4 sidecar 版本对齐与 L1-04 验收口径 | 低-中 | 待执行 |
+| Phase 2 | EXP-003 | 低风险核心重构：精确身份、per-mount 串行化、FuseSupervisor、清理错误语义、controller/node 懒初始化 | 中 | 待执行（需 G-1、G-3、G-5） |
+| Phase 3 | EXP-004 | 保守 Reconciler/GC 与状态快照校验（Secret 仍为同步权威） | 中-高 | 待执行（需 Phase 2 通过） |
+| Phase 4 | EXP-005 | 可选异步投影、节点本地 journal、更快 GC | 高 | 有条件探索（需 G-2、G-4 通过） |
+
+## Phase 0：基线冻结（已完成）
+
+- commit：`da827bcce911d25cd6a0852c6d1e91f26bcc676d`
+- tag：`csi-stability-savepoint-r4`
+- 基线分支：`feature/csi-stability`
+- 实验分支：`exp/csi-internal-refactor`
+- 基线文档、报告归档与索引：见 [experiments/INDEX.md](./experiments/INDEX.md) 与 [EXP-000](./experiments/runs/EXP-000-baseline-r4/README.md)。
+
+完成条件：工作区干净；基线分支与 tag 指向保存点；实验分支从保存点出发；基线报告已归档可追溯。
+
+## Phase 1a：P1-5 静态 PV 清理与精确查找（EXP-001）
+
+### 改动范围
+
+- `NodeUnstageVolume`：先按原始 `volumeID` 精确查找挂载；`ParseVolumeHandle` 仅作为未命中后的兼容 fallback；解析失败不再提前返回成功而跳过清理。
+- 未命中的任意静态 handle：幂等成功，且不触碰其他挂载。
+- 引用登记覆盖 Stage 至 Unstage：补齐“Stage 成功但未 Publish”的中间态可清理性；投影到 Secret 的现有字段含义保持兼容（如内部引用与对外字段分离，避免无意改变 `ref-count` 语义）。
+- 节点重启后 `ref-count=0` 残留：确认 `StopFuseProcess` 现有修复覆盖，补齐清理后的状态回收断言。
+- 测试：
+  - 单测：非结构化 handle、已登记/未登记静态 PV、共享挂载保留其他引用、Stage-only 引用、删除幂等。
+  - harness：`run_l0.py` L0-06 静态 PV 清理断言从 OBSERVE 提升为硬断言；L0-11 节点重启清理回归。
+
+### 验收门
+
+- `go test ./pkg/csi` 全通过；
+- L0-06 无可解释残留，L0-11 PASS；
+- E4-04/E4-06 精确卸载与共享引用不回归；
+- 无 Secret schema 变更或变更方向为旧版本可兼容忽略。
+
+### 回退点
+
+- 回退到 `csi-stability-savepoint-r4` 或上一阶段 tag；本阶段不涉及部署拓扑和持久化格式。
+
+## Phase 1b：P1-4 sidecar 连带重启与故障域（EXP-002）
+
+### 结论前提
+
+external-provisioner v1.6.0 与 v5.0.1 均使用 `connection.OnConnectionLoss(connection.ExitOnConnectionLoss())`，CSI socket 断连时 sidecar 必然退出。升级版本不会实现“主容器重启而 sidecar 零重启”。
+
+### 改动范围
+
+- 对齐仓库 `deploy/deployment.yaml`、渲染脚本与镜像 catalog 的 external-provisioner 版本（目标 v5.0.1，与 chart 一致），确认 RBAC 与参数兼容。
+- 评估 controller 部署层 HA 能力（多副本、leader election、PDB、滚动更新）与 external-attacher 是否仍需要；不在 CSI 进程内伪造 socket 托管。
+- 调整 `run_l1.py` L1-04：验收重点从“sidecar restartCount 不变”改为“sidecar 按预期退出并恢复、服务收敛、存量卷读写不受影响、无孤儿状态”；若要保留“单容器重启”场景，明确其为 controller Pod 故障域而非静默吞掉 sidecar 退出。
+- 更新相关文档与基线说明。
+
+### 验收门
+
+- L1-01～L1-04、L1-11 在 embedded 与可用部署下通过新口径；
+- Create/Delete/Attach 路径无权限或参数回归；
+- 主容器与 sidecar 恢复后无残留挂载/Secret 条目；
+- 明确记录 harness 口径变更及原因。
+
+### 回退点
+
+- 仅清单/脚本/文档改动时可直接回退该提交；不改动既有 Secret 与卷数据。
+
+## Phase 2：低风险核心重构（EXP-003）
+
+### 改动范围
+
+1. 引入不透明 `volumeID` 查找接口，移除生命周期路径对 handle 解析结构的隐式依赖。
+2. 将挂载生命周期操作收敛到 per-mount 协调器/锁：同 mount key 串行，不同 mount 并发；RPC 快路径不长期持锁。
+3. 引入 FuseSupervisor：统一 PID+启动时间+cmdline+挂载点的进程身份与启动/接管/停止；保留现有健康探针分类。
+4. 清理错误语义：真实失败返回可重试错误，幂等成功只用于目标状态已达成；RPC panic 恢复。
+5. controller/node 懒初始化：controller 路径不触碰节点状态与宿主挂载。
+6. 保持 Secret 为同步状态权威与现有 schema；只增加内部校验/封装，不引入异步可见性。
+
+### 验收门
+
+- 完整单测（含新增并发/状态迁移测试）通过；
+- 回归矩阵：L0 embedded、L1、L2-12 强化并发、L3-01/02/06/14/15、E4-00～E4-08 全通过；
+- 关键恢复指标不劣化：`T_recover` 默认 120s 内收敛，`pod_recreated`/`restage_triggered` 不出现非预期扩大，清理后孤儿 FUSE/mount/state/Pod 为 0；
+- RPC 延迟无显著回退（Stage/Publish/Unstage 相对基线可接受，单挂载锁不造成跨卷阻塞）；
+- 回退到基线后 Secret 可被旧版本正常读取。
+
+### 回退点
+
+- 按子提交拆分（身份查找 → 串行化 → Supervisor → 错误语义/初始化），每步可单独 revert；阶段末打 tag `exp-csi-refactor-phase2`。
+
+## Phase 3：保守 Reconciler 与状态校验（EXP-004）
+
+### 改动范围
+
+- 周期协调器对账真实 mountinfo/proc/Secret 快照，仅在可证明孤儿且无活跃操作时清理。
+- 清理失败保留所有权重试；不因 Secret 更新延迟、探测超时或 EIO 触发清理。
+- 加入状态快照校验与可观测日志（含 requestID、mountKey、旧新 PID、动作与结果）。
+- 仍不使用本地 journal 作为权威；不改变 Secret schema。
+
+### 验收门
+
+- 注入 Secret 写失败/陈旧读、清理失败、重复调用与并发 RPC，状态最终收敛且无误删；
+- 现有 L0～L3/E4 与新增混沌用例通过；
+- 长稳运行无 FUSE/挂载/状态泄漏增长；
+- 明确验证降级/回退路径。
+
+## Phase 4：可选探索（EXP-005）
+
+仅在前置技术验证 G-2、G-4 通过后评审是否启动：
+
+- 节点本地 journal/cache 与 Secret 异步投影；
+- 更快 GC 与并发挂载恢复；
+- 任何引入新字段或写先后顺序变化的方案必须提供旧版本降级、双写冲突和崩溃点恢复测试，并单独 gate。
+
+## 每次实验的统一执行流程
+
+1. 从当前实验分支创建提交，确保基线分支与保存点标签不动。
+2. 编写实验记录目录（模板见 `experiments/templates/EXP-README-template.md`）。
+3. 执行单测与对应层级回归，保存原始报告到 `experiments/runs/<EXP-ID>/reports/`，大快照保留在 `env/reports/snapshots/` 并在记录中写路径。
+4. 对照基线指标填写结论与决策（保留 / 回退 / 迭代），更新 `experiments/INDEX.md`。
+5. 本地提交（不推送）；未通过门禁则回退到上一 tag。

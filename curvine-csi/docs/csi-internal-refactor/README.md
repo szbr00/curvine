@@ -1,0 +1,63 @@
+# curvine-csi 内部重构实验方案
+
+> 状态：实验性探索，尚未进入实现阶段
+> 初始保存点：`da827bcce911d25cd6a0852c6d1e91f26bcc676d`（tag：`csi-stability-savepoint-r4`）
+> 基线分支：`feature/csi-stability`（保持指向保存点，不随实验推进）
+> 实验分支：`exp/csi-internal-refactor`（按阶段小步提交，可随时回退）
+> 工作范围：所有代码、测试与记录均位于 `project/curvine-csi` 下
+
+## 1. 目标
+
+在**保持上下游状态与对外契约不变**的前提下，仅对 CSI 驱动内部进行结构性重构，使节点侧挂载生命周期、状态管理和恢复逻辑不再依赖脆弱的参数解析、进程偶合和隐式全局状态，提升 embedded 模式下的稳定性与可恢复性。
+
+重构定位为可回退的实验：每个阶段有独立提交、独立实验记录、独立验收门；任何阶段未通过验收即停在上一保存点，不把未验证的结构变更推进到主线。
+
+## 2. 不可变约束
+
+| 类别 | 约束 |
+| --- | --- |
+| 外部对象 | 不变更 PV/PVC、StorageClass、CSI Secret 名称与字段结构、CSIDriver 注册信息 |
+| CSI 接口 | 不改变已实现的 CSI RPC 语义与错误码约定；清理失败不得伪装成功 |
+| 挂载布局 | 不改变 Curvine FUSE 参数、`fs-path` / `curvine-path` 语义、节点挂载点路径规则 |
+| 控制面 | 继续兼容 external-provisioner / external-attacher / livenessprobe 的现有协作方式 |
+| 恢复契约 | 继续遵守 B1：允许有界中断并经重建存量工作 Pod 恢复；数据不丢不损坏、无重复 FUSE/挂载/状态、无孤儿、无需人工清理 |
+| 热重启 | 计划内 `SIGUSR1` 热重启仍要求同 Pod 不重建、不 restage、无重复 FUSE、PID 与状态同步 |
+| 后端故障 | 后端短暂不可用或应用层 EIO 不得直接判 stale 或触发破坏性清理 |
+| 模式边界 | embedded 为主线；standalone 仅保留存量兼容与历史证据，不新增能力 |
+
+## 3. 文档地图
+
+| 文档 | 内容 |
+| --- | --- |
+| [design.md](./design.md) | 长期架构判断、CSI-only 分层设计、模块边界与前置技术验证 |
+| [roadmap.md](./roadmap.md) | 分阶段计划、P1-4/P1-5 落点、验收门、提交与回退策略 |
+| [risks.md](./risks.md) | 重构代价、性能影响、行为与上下游语义风险及缓解措施 |
+| [experiments/README.md](./experiments/README.md) | 实验报告留存规范、目录约定、对照指标与执行流程 |
+| [experiments/INDEX.md](./experiments/INDEX.md) | 实验总索引，按时间追溯每次实验与结论 |
+| [experiments/runs/EXP-000-baseline-r4/](./experiments/runs/EXP-000-baseline-r4/README.md) | 重构前 r4 基线快照与原始报告 |
+
+## 4. 当前基线事实
+
+- 已修复并回归通过：P0-1、P0-3、P1-1、P1-2、P1-3，P0-2 随 P1-1 修复并在强化 L2-12 复跑通过；P2-2 部分修复。
+- 恢复契约 B1 已定标；embedding 主线下 E4-00～E4-08 全量回归通过，镜像为 `127.0.0.1:5000/curvine-test/runtime:c67bcba7-r4`。
+- 尚未修复、作为重构前置项处理：
+  - **P1-4**：重启 `csi-plugin` 主容器时，external-provisioner sidecar 因 `Lost connection to unix:///csi/csi.sock` 退出并连带重启。v1.6.0 与 v5.0.1 均硬编码 `connection.ExitOnConnectionLoss()`，升级版本不会消除该行为，需要调整验收口径与故障域设计。
+  - **P1-5**：静态 PV 的非结构化 `volumeHandle` 在 `NodeUnstageVolume` 中先于精确查找被解析失败提前返回，导致跳过清理并残留 FUSE/状态；节点重启后还可能残留 `ref-count=0` 条目。
+
+## 5. 重构摘要
+
+目标是形成三层边界：
+
+1. **领域层**：以不透明 `volumeID`、挂载键和引用关系为核心的生命周期状态机，不把 `volumeHandle` 字符串结构当作身份依据。
+2. **执行层**：按挂载键串行化的 per-mount actor、FUSE 进程监管（PID + 启动时间 + argv + 挂载点）与保守协调器，显式区分“后端暂态错误”和“挂载失效”。
+3. **适配层**：CSI RPC、Kubernetes Secret/PV 访问、宿主 mountinfo/proc、Curvine CLI 与部署清单，保持对外投影与现有格式兼容。
+
+阶段上先做低风险、可独立验收的内部收敛（精确查找、单写者、进程监管、清理错误语义、controller/node 懒初始化），再考虑异步状态投影、节点本地 journal 与更积极的 GC。详细边界见 [design.md](./design.md) 与 [roadmap.md](./roadmap.md)。
+
+## 6. 实验与回退
+
+- 基线分支 `feature/csi-stability` 与 tag `csi-stability-savepoint-r4` 只读保留，禁止在上面继续实验提交。
+- 每个阶段在 `exp/csi-internal-refactor` 上独立提交，并打实验阶段 tag（如 `exp-csi-refactor-phase1`）。
+- 每次实验在 `experiments/runs/` 下新增不可变记录目录，原始报告与日志复制归档，详细字段见 [experiments/README.md](./experiments/README.md)。
+- 回退方式：`git switch exp/csi-internal-refactor && git reset --hard <上一阶段 tag>`，或直接切回 `feature/csi-stability` / tag `csi-stability-savepoint-r4`。
+- 未经明确授权，实验分支与实验提交不推送远端、不创建 PR。
