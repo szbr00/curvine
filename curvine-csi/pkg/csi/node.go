@@ -45,9 +45,18 @@ type nodeService struct {
 	fuseManager *FuseManager
 	mountState  *MountState
 	k8sClient   *K8sClient
+	// volumeLookup resolves an opaque volume ID to its owning mount.
+	volumeLookup volumeMountLookup
 	// Recovery seams; nil means the package implementations.
 	mountedInTable func(string) (bool, error)
 	lazyUnmount    func(string) error
+}
+
+func (n *nodeService) lookupVolumeMount(volumeID string) (*MountInfo, bool) {
+	if n.volumeLookup != nil {
+		return n.volumeLookup.FindMountForVolume(volumeID)
+	}
+	return mountStateVolumeLookup{state: n.mountState, parse: ParseVolumeHandle}.FindMountForVolume(volumeID)
 }
 
 var _ csi.NodeServer = &nodeService{}
@@ -227,44 +236,18 @@ func (n *nodeService) NodeUnstageVolume(ctx context.Context, request *csi.NodeUn
 		return nil, status.Error(codes.InvalidArgument, "Volume ID not provided")
 	}
 
-	// Locate this volume's mount precisely before consulting the handle format.
-	// Static PVs use opaque handles, and a registered stage/publish reference is
-	// the authoritative ownership record. A cluster can also have several mounts
+	// Locate this volume's mount through the opaque lookup interface. Static
+	// PVs use opaque handles, and a registered stage/publish reference is the
+	// authoritative ownership record. A cluster can also have several mounts
 	// (different fs-path or FUSE parameters), so picking the first by cluster-id
 	// can select another mount and leave this volume's FUSE and state behind.
-	mountInfo, exists := n.mountState.FindMountForVolume(volumeID)
-	var components *VolumeHandleComponents
+	mountInfo, exists := n.lookupVolumeMount(volumeID)
 	if !exists {
-		var parseErr error
-		components, parseErr = ParseVolumeHandle(volumeID)
-		if parseErr != nil {
-			// Non-structured volumeHandle with no registered mount: nothing to clean.
-			klog.Warningf("RequestID: %s, Failed to parse volumeHandle and volume is not registered: %v", requestID, parseErr)
-			return &csi.NodeUnstageVolumeResponse{}, nil
-		}
-		matches := n.mountState.FindMountsByClusterIDAndFSPath(components.ClusterID, components.FSPath)
-		if len(matches) == 1 {
-			mountInfo, exists = matches[0], true
-		} else if len(matches) > 1 {
-			klog.Warningf("RequestID: %s, Multiple mounts match cluster-id %s and fs-path %s, but volume %s is not registered on any; skipping",
-				requestID, components.ClusterID, components.FSPath, volumeID)
-			return &csi.NodeUnstageVolumeResponse{}, nil
-		}
-	}
-	if !exists {
-		clusterID := ""
-		if components != nil {
-			clusterID = components.ClusterID
-		}
-		klog.Warningf("RequestID: %s, Mount info not found for volume %s (cluster-id %s), skipping cleanup",
-			requestID, volumeID, clusterID)
+		klog.Infof("RequestID: %s, No mount owns volume %s, treating as already unstaged", requestID, volumeID)
 		return &csi.NodeUnstageVolumeResponse{}, nil
 	}
 	mntPath := mountInfo.MntPath
 	clusterID := mountInfo.ClusterID
-	if clusterID == "" && components != nil {
-		clusterID = components.ClusterID
-	}
 	if mntPath == "" {
 		klog.Warningf("RequestID: %s, mnt-path not found in mount state, skipping cleanup", requestID)
 		return &csi.NodeUnstageVolumeResponse{}, nil
