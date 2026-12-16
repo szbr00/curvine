@@ -1,6 +1,6 @@
 # embedded 模式上下游契约、能力、容量与并发清单
 
-> 状态：Phase 0 契约冻结（2026-12-16）；Phase 1a/EXP-001 已更新 P1-5 与 Stage 引用事实；Phase 1b/EXP-002 已更新控制面部署与 L1-04 故障域事实
+> 状态：Phase 0 契约冻结（2026-12-16）；Phase 1a/EXP-001 已更新 P1-5 与 Stage 引用事实；Phase 1b/EXP-002 已更新控制面部署与 L1-04 故障域事实；Phase 2/EXP-003 已更新不透明查找、per-mount 串行化、清理错误语义与懒初始化事实
 > 基线代码：`da827bcce911d25cd6a0852c6d1e91f26bcc676d`（tag：`csi-stability-savepoint-r4`）
 > 实验分支：`exp/csi-internal-refactor`
 > 用途：作为内部重构开始前的**行为等价契约与容量/并发底线**。Phase 1/2 的任何结构调整都必须逐项对照本清单；改变某条“当前事实”时必须在新实验记录中明确写出决策与迁移影响，不能把工程实现降级为玩具实现。
@@ -9,18 +9,19 @@
 > - `pkg/csi/embedded_contract_test.go`：接口面、身份与路径 golden、Secret schema golden、请求校验矩阵、P1-5 静态 PV 清理与 Stage 引用新契约。
 > - `pkg/csi/static_pv_cleanup_test.go`：EXP-001 专项测试（Stage-only、未登记静态 handle、共享 Stage/Published 引用、重启后状态回收、Secret 兼容）。
 > - `pkg/csi/embedded_baseline_test.go`：Secret 容量测量、内存基准、FUSE 启动并发、状态锁跨 API I/O 特征化。
+> - `pkg/csi/phase2_volume_lookup_test.go`、`phase2_concurrency_test.go`、`phase2_supervisor_test.go`、`phase2_cleanup_errors_test.go`、`phase2_driver_test.go`：EXP-003 专项测试（不透明查找、跨 mount 并发与锁、FuseSupervisor 身份、清理错误与重试、Secret 兼容、driver 懒初始化与 panic 恢复）。
 
 ## 1. 上游与下游固定边界
 
 | 边界 | 当前实现与精确契约 | 冻结要求 | 主要位置 |
 | --- | --- | --- | --- |
 | CSI 插件身份 | `GetPluginInfo` 返回 `Name=curvine`、`VendorVersion=driverVersion`、manifest `built-by=curvine`/`commit`/`build-date`；`Probe` 恒成功 | 名称、注册方式、endpoint 协议与探测语义不变；版本字段格式不变 | `pkg/csi/identity.go`、`pkg/csi/version.go`、`pkg/csi/driver.go` |
-| CSI endpoint | 支持 `unix://`（启动前删除旧 socket）与 `tcp://`；gRPC 只注册 logging unary interceptor | socket 路径/协议与 sidecar 连接方式不变；新增 panic 恢复等只允许增强，不得改变正常返回与错误码 | `pkg/csi/driver.go:206` |
+| CSI endpoint | 支持 `unix://`（启动前删除旧 socket）与 `tcp://`；gRPC 只注册 logging unary interceptor（含 panic recover：记录日志并返回泛化 `Internal`）；`NewDriver` 只记录配置，node/controller/PV 首次 RPC 懒初始化 | socket 路径/协议与 sidecar 连接方式不变；panic 恢复不得改变正常返回与错误码；controller 路径不得初始化节点状态或挂载；非法 `MOUNT_MODE` 首次 Node RPC 返回 `FailedPrecondition` 而非进程退出 | `pkg/csi/driver.go` |
 | 动态卷身份 | `volumeHandle = <cluster-id>@<fs-path>@<pv-name>`；`cluster-id = SHA256(master-addrs)` 前 8 位 hex | 已创建 PV 的 handle 必须永久可解析、可定位；修改格式即破坏存量 PV | `pkg/csi/volume_handle.go` |
 | 挂载键 | 无 FUSE 参数：`SHA1("curvine-mount-key-namespace-v1" + masterAddrs + "|" + fsPath)` 前 32 位 hex；有参数：`SHA256(namespace + masterAddrs+"|"+fsPath+"|" + sorted("k=v;"))` 前 32 位 hex；空参数回退旧键 | 键算法、哈希输入顺序、hex 截断长度不变；参数集合变化必须产生不同挂载点 | `pkg/csi/volume_handle.go`、`pkg/csi/volume_handle_test.go` |
 | 静态 PV | 任意非结构化 `volumeHandle` 合法；`IsStaticVolumeID` 以 `ParseVolumeHandle` 失败判定 | 静态 PV 继续允许任意 handle；不得因解析失败误删其他挂载或跳过已登记挂载的清理（P1-5 属实现修正，不改变对外允许范围） | `pkg/csi/fuse_validate.go:55`、`pkg/csi/volume_handle.go` |
 | PV/PVC/StorageClass | `CreateVolume` 校验名称/capabilities/StorageClass 参数、`ValidateFuseParameters`、检查/创建 `fs-path` 与 `curvine-path`；返回 volumeContext 含 `author=curvine.io`、`master-addrs`、`fs-path`、`curvine-path`；`DeleteVolume` 通过列 PV 查 handle 属性、拒绝删除 `/`、路径不存在幂等、后端不可达返回可重试错误 | 参数校验、volumeContext 键语义、创建/删除幂等性、禁止删除根路径、不可达不得伪装成功不变 | `pkg/csi/controller.go:63`、`:193`、`pkg/csi/pv_client.go:68` |
-| Secret 状态载体 | 名称 `curvine-csi-mount-<nodeName>`；命名空间取 `KUBERNETES_NAMESPACE`（默认 `curvine`）；labels `app=curvine-csi`、`component=node`、`curvine.io/node-name=<node>`；key `mounts.json`；每次状态变化全量 JSON 重写；启动加载一次，无 watch/resync | 名称、labels、`mounts.json` 键名与字段结构必须可被旧版本读取；新版本字段只能可选且旧版本可忽略 | `pkg/csi/k8s_client.go`、`pkg/csi/mount_state.go` |
+| Secret 状态载体 | 名称 `curvine-csi-mount-<nodeName>`；命名空间取 `KUBERNETES_NAMESPACE`（默认 `curvine`）；labels `app=curvine-csi`、`component=node`、`curvine.io/node-name=<node>`；key `mounts.json`；每次状态变化全量 JSON 重写；启动加载一次，无 watch/resync；`persistMu` 串行快照写，状态互斥锁不跨 Secret API I/O，写失败回滚内存变更 | 名称、labels、`mounts.json` 键名与字段结构必须可被旧版本读取；新版本字段只能可选且旧版本可忽略；写失败不得让内存与 Secret 脱节 | `pkg/csi/k8s_client.go`、`pkg/csi/mount_state.go` |
 | 节点挂载布局（embedded） | `FUSE_STAGING_BASE_DIR` 默认 `/var/lib/kubelet/plugins/kubernetes.io/csi/curvine`；挂载路径 `<base>/<mountKey>/fuse-mount`；环境变量必须为绝对路径；清理/规范化使用 `filepath.Clean` | 默认布局、overrides 的绝对路径约束、`<mountKey>/fuse-mount` 结构不变；宿主机可见性依赖 kubelet-root hostPath + Bidirectional propagation | `pkg/csi/kubelet_paths.go`、`pkg/csi/fuse_cli.go:129` |
 | 节点挂载布局（standalone 历史） | `STANDALONE_HOST_MOUNT_BASE_DIR` 默认 `/var/lib/kubelet/plugins/curvine`；每 mountKey 一个 FUSE Pod；State ConfigMap 前缀 `curvine-standalone-state-` / key `state.json` / annotation `curvine.io/state-write-id` | 仅保持存量兼容，不新增 standalone 能力；embedded 重构不得破坏其编译/既有测试 | `pkg/csi/kubelet_paths.go`、`pkg/csi/node_standalone.go`、`pkg/csi/standalone_manager.go` |
 | FUSE 进程与 CLI | 默认 binary `/opt/curvine/curvine-fuse`，conf `/opt/curvine/curvine-cluster.toml`；argv 由 `BuildFuseExecArgs` 生成并确定性排序；`mnt-path` 拒绝为 PV/StorageClass 参数；`master-addrs/fs-path/path-type/curvine-path/author/volume-handle` 保留，`csi.storage.k8s.io/*` 等 denylist 不转发；静态 PV 额外执行 `validate-config` | 进程可执行路径、参数顺序与语义、passthrough 过滤、配置校验错误映射不变 | `pkg/csi/fuse_cli.go`、`pkg/csi/fuse_validate.go` |
@@ -51,7 +52,7 @@
 - 字段：`mnt-path`、`fs-path`、`master-addrs`、`cluster-id`、`fuse-pid`、`ref-count`、`volumes`；EXP-001 新增可选 `staged-volumes`（`omitempty`），仅承载尚未 Publish 的 Stage→Unstage 内部引用，`ref-count`/`volumes` 仍只表示已发布引用。无 Stage 引用时字段不输出，上例 golden 不变。
 - 兼容性：旧版本读取 `staged-volumes` 时忽略未知字段；Publish 将对应引用提升到 `volumes` 并移除 `staged-volumes` 条目，避免重复计数与容量膨胀。
 - 内存 map key：`mnt-path@cluster-id`。
-- 每次变更调用 `saveToSecret` 全量写回；`GetMount`/`FindMountForVolume` 返回深拷贝（含 `volumes` 切片复制）；`GetAllMounts` 只复制 `MountInfo` 本身，`Volumes` 仍共享底层切片。
+- 每次变更调用 `saveToSecret` 全量写回（`persistMu` 串行化，状态锁只覆盖序列化/深拷贝）；`GetMount`/`FindMountForVolume`/`FindMountsByClusterIDAndFSPath`/`GetAllMounts` 返回深拷贝（含 `volumes`/`staged-volumes` 切片复制）。
 
 ## 2. CSI 能力表面
 
@@ -75,10 +76,10 @@
 
 | RPC | 当前状态与关键语义 |
 | --- | --- |
-| `NodeStageVolume` | 校验 volumeID、`mnt-path` 禁用参数、`master-addrs` 必须、`fs-path`/`curvine-path` 绝对路径与 containment；静态 PV 先 `validate-config`；生成挂载键与 mnt-path；调 `StartFuseProcess`；登记内部 Stage 引用（`AddStageVolume`→`staged-volumes`，持久化失败返回 `Unavailable`）；创建 staging 目录 |
-| `NodeUnstageVolume` | 缺 volumeID 返回 `InvalidArgument`；先按原始 volumeID 精确查找（`volumes` 与 `staged-volumes`）；未命中才 `ParseVolumeHandle` fallback：解析失败或未登记即幂等成功且不触碰其他挂载，按 clusterID+fsPath 唯一匹配则选中、多个匹配跳过；`RemoveVolume` 同时释放 Stage/Published 引用；`RefCount==0 && len(StageVolumes)==0` 时 `StopFuseProcess`（节点重启后进程表缺失仍卸载并 `RemoveMount`）；`RemoveVolume`/`StopFuseProcess` 清理失败目前仍只记录 warning 返回成功（Phase 2 处理） |
-| `NodePublishVolume` | 校验 volumeID/target/capability/access mode/禁用参数/必要 context/绝对路径；**containment 检查位于 `MountReady` 与可能的嵌套 stage 之后**（嵌套 Stage 自身会在启动 FUSE 前拒绝越界路径）；`MountReady` 不就绪时内部调 `NodeStageVolume` 再验证；stat 子路径缺失时尝试 `MkdirAll`；bind mount（只读时 remount ro，失败回滚）；成功后 `AddVolume` 登记引用，失败 lazyUnmount 并返回 `Unavailable` |
-| `NodeUnpublishVolume` | 校验 volumeID/target；按 mountinfo 判断是否挂载并 lazyUnmount；错误返回 `Internal`；不释放引用（Stage 引用在 Stage 登记、Publish 提升，两类引用均由 `NodeUnstageVolume` 释放；Unpublish 不释放语义保留到 Phase 2 明确） |
+| `NodeStageVolume` | 校验 volumeID、`mnt-path` 禁用参数、`master-addrs` 必须、`fs-path`/`curvine-path` 绝对路径与 containment；静态 PV 先 `validate-config`；生成挂载键与 mnt-path；在 per-mount 生命周期锁内调 `StartFuseProcess`；登记内部 Stage 引用（`AddStageVolume`→`staged-volumes`，持久化失败返回 `Unavailable`）；创建 staging 目录 |
+| `NodeUnstageVolume` | 缺 volumeID 返回 `InvalidArgument`；通过不透明 `volumeMountLookup` 先按原始 volumeID 精确查找（覆盖 `volumes` 与 `staged-volumes`），默认 lookup 仅在未命中时做 `ParseVolumeHandle` legacy fallback（解析失败/未登记/多匹配不触碰其他挂载）；在 per-mount 锁内二次查找并判断引用；最后引用或零引用 fallback 挂载先 `StopFuseProcess`（失败返回可重试 `Unavailable` 且保留进程/状态所有权），共享引用仅 `RemoveVolume`；两类引用统一由 Unstage 释放；重复清理幂等 |
+| `NodePublishVolume` | 校验 volumeID/target/capability/access mode/禁用参数/必要 context/绝对路径，并在 probe/启动挂载前先校验 `CurvineSubPath`/子路径 containment；`MountReady` 不就绪时内部调 `NodeStageVolume` 再验证；stat 子路径缺失时尝试 `MkdirAll`；bind mount（只读时 remount ro，失败回滚）；在 per-mount 锁内成功后 `AddVolume` 登记引用并把 Stage 引用提升为 Published，写失败回滚 bind mount 并返回 `Unavailable` |
+| `NodeUnpublishVolume` | 校验 volumeID/target；按目标锁与 mountinfo 判断是否挂载并 lazyUnmount；错误返回 `Internal`；显式保留“不释放引用”语义（Stage/Published 引用均由 `NodeUnstageVolume` 释放，避免 Unpublish 提前停止共享挂载） |
 | `NodeGetCapabilities` | 仅 `STAGE_UNSTAGE_VOLUME` |
 | `NodeGetInfo` | 仅返回 `NodeId`，不声明 `MaxVolumesPerNode` 与拓扑 |
 | `NodeGetVolumeStats` / `NodeExpandVolume` | `Unimplemented` |
@@ -108,12 +109,12 @@
 ### 3.1 引用与状态
 
 - `MountInfo.FusePID`、`RefCount`、`Volumes` 同存于 Secret；启动 `NewMountState` 只加载一次，失败仅 warning 并以空状态启动。
-- 节点启动时（包括 controller Pod 因为 `NewDriver` 无条件初始化 node server）执行 `InvalidateFusePIDs`：将已加载条目 PID 置 0 并保存 Secret；节点后续 Publish 通过 `MountReady` 判活，不活则进入 Stage/restage。
-- `FuseManager` 维护进程表 key=`mnt-path@cluster-id`，持有全局 `sync.RWMutex` 串行所有挂载启动、停止、探针、接管；`StartFuseProcess` 持写锁覆盖 reconcile、挂载点准备、500ms spawn 等待与最长 5s 启动校验。
-- `MountState.mutex` 保护 map；`saveToSecret` 在该锁内完成 JSON 序列化并调用 `UpdateSecretData`（5s timeout，Get 后直接 Update，无 409 冲突重试）。
+- 节点首次 Node RPC 懒初始化 `nodeService`（`NewDriver` 不再无条件初始化，controller 路径不触碰节点状态/挂载）；初始化时执行 `InvalidateFusePIDs`：将已加载条目 PID 置 0 并保存 Secret；节点后续 Publish 通过 `MountReady` 判活，不活则进入 Stage/restage。
+- `FuseManager` 维护进程表 key=`mnt-path@cluster-id`，按 key 使用 `keyedLifecycleLocks` 串行同一挂载的生命周期操作（同 mount key 串行、不同 mount 并发、等待支持 context 取消）；manager-wide `mutex` 只保护内存 map 短访问，不覆盖 spawn/停机/探针长时间操作。`FuseSupervisor` 统一以 PID+启动时间+cmdline+挂载点校验进程身份，负责启动归一化、接管与停止。
+- `MountState` 使用 `persistMu` 串行化 Secret 快照写，`mutex` 只覆盖内存 map 读写/深拷贝，不覆盖 Secret API I/O；写失败时回滚内存变更；`GetMount`/`FindMountForVolume`/`GetAllMounts` 返回深拷贝。
 - 恢复探针：`mountReadyForReuse` 同时检查 mountinfo 与 root probe；`EIO`/超时保留复用，仅 `ENOTCONN`/`ENOENT`/`EBADF` 等确定性失效判死；SIGUSR1 后继进程在 2s 宽限期按同 argv/mnt 接管，校验单挂载并同步 PID。
 - HealthChecker 每 30s 运行，只检查进程存活；`monitorProcess` 对 `Cmd`/`Process` 为空的测试伪进程直接返回。
-- 清理路径：`StopFuseProcess` 失败目前只 warning 且返回 nil；`NodeUnpublishVolume`/`NodeUnstageVolume` 的清理错误语义见 §2.2。
+- 清理路径：`StopFuseProcess` 在 unmount/kill/stray kill/RemoveMount 任一步失败时返回 wrapped error 并保留进程表与 mount state；`NodeUnstageVolume` 清理失败返回可重试 `Unavailable`，成功才回收状态；重复清理幂等。
 
 ### 3.2 已冻结的恢复验收口径（B1）
 
@@ -191,12 +192,18 @@ Go benchmark 基线（同一 fake clientset，`-benchtime=100x`）：
 
 - **FUSE 生命周期全局串行**：8 个独立 mount 并发调用 `StartFuseProcess`，seam 的 spawn 每次休眠 20ms，实测 `max_concurrent_spawns=1`，总耗时 `163.2ms`，与串行下限 `8*20ms=160ms` 一致。原因是 `FuseManager.mutex` 从 reconcile 到 spawn 完成全程持写锁；真实 `launchFuseProcess` 还包含 500ms sleep 与最长 5s verify，按代码常量估算 100 个 mount 的启动关键路径至少约 50s，200 个至少约 100s，已逼近 `T_recover=120s` 上限（为代码级估算，未在真实集群压测）。
 - **MountState 锁覆盖 Secret API I/O**：在 `UpdateFusePID` 进入 Secret Update 调用前注入阻塞，并发 `GetMount` 在阻塞解除前无法返回（实测 `read_blocked_while_secret_write_in_progress=true`，观测等待约 50.5ms 即注入阻塞时长）；解除后读返回并最终看到 PID 77，状态一致。即 `saveToSecret` 持 `ms.mutex` 跨网络 I/O，所有挂载状态读取/修改都会被单个慢写阻塞。
-- **已知非并发但相关的阻塞点**：`probeFuseMountRoot` 用 2s goroutine 超时；超时后 goroutine 可能残留；`HealthChecker` 30s 周期仅按 PID 判活而不探测 mountinfo/连接；`StopFuseProcess` 失败仅 warning 返回 nil。这些属于 Phase 2/3 的修正目标，但不得使现有恢复语义退化。
+- **已知非并发但相关的阻塞点**：`probeFuseMountRoot` 用 2s goroutine 超时；超时后 goroutine 可能残留；`HealthChecker` 30s 周期仅按 PID 判活而不探测 mountinfo/连接。这些属于 Phase 3 的修正目标，不得使现有恢复语义退化。
+
+EXP-003（Phase 2）复测（同一 `env/scripts` 外 Go 测口径，日志见 [EXP-003 reports](./experiments/runs/EXP-003-low-risk-core-refactor/reports/go-test-pkg-csi-exp003-baseline.log)）：
+
+- 跨 mount 启动：`fuse_start_workers=8 max_concurrent_spawns=8 elapsed=20.26ms`（基线 `max_concurrent_spawns=1`、`163.2ms`），不同 mount 可并发启动；同 mount 仍串行（`TestPhase2SameMountStageWaitersHonorContext`）。
+- 状态读与 Secret 写：`read_blocked_while_secret_write_in_progress=false read_wait=81.86µs`（基线 `true`，等待约 50ms 注入阻塞），状态读不再等待 Secret Update。
+- 容量：`TestEmbeddedCapacityBaseline` 的 `mounts.json` payload 字节与基线逐一相同（典型每 mount 27,512/275,012/1,375,012/2,751,012 bytes）；Go benchmark lookup/persistence 同阶（100x 单次运行有噪声，摘要见 `go-test-pkg-csi-exp003-bench-summary.log`）。
 
 ### 4.4 全量测试环境说明
 
 - `pkg/csi/testmain_test.go` 在 `TestMain` 中将 standalone 测试挂载根隔离到临时目录并在结束时清理，相关测试内 `t.Setenv` 仍可覆盖恢复。
-- 普通用户在未设置 `STANDALONE_HOST_MOUNT_BASE_DIR` 时直接运行 `go test ./pkg/csi -count=1` 全量通过，无目录权限依赖与残留；EXP-001 实测 `8.470s`（日志见 [EXP-001 reports](./experiments/runs/EXP-001-p1-5-static-pv-cleanup/reports/go-test-pkg-csi-exp001.log)）。
+- 普通用户在未设置 `STANDALONE_HOST_MOUNT_BASE_DIR` 时直接运行 `go test ./pkg/csi -count=1` 全量通过，无目录权限依赖与残留；EXP-001 实测 `8.470s`，EXP-003 实测 `8.464s`（日志见 [EXP-003 reports](./experiments/runs/EXP-003-low-risk-core-refactor/reports/go-test-pkg-csi-exp003.log)）。
 
 ## 5. 已知缺陷、风险与显式决策项
 
@@ -205,18 +212,18 @@ Go benchmark 基线（同一 fake clientset，`-benchtime=100x`）：
 | 编号/主题 | 当前现状 | 影响与处理方向 |
 | --- | --- | --- |
 | P1-5 静态 PV 清理 | 已修复（EXP-001）：未命中精确引用后解析失败才走幂等成功；已登记静态 PV（含非结构化 handle）与 Stage-only 引用可精确清理，重启后状态回收 | 由 `TestEmbeddedStaticPVUnstageCleansRegisteredMount`、`TestEmbeddedStageRegistersStageReferenceWithoutChangingPublishedFields` 及 `pkg/csi/static_pv_cleanup_test.go` 锁定；L0-06/L0-11 已提升为硬断言 |
-| Stage 引用登记 | 已按 Phase 1a 修复：Stage 写可选 `staged-volumes` 内部引用，对外 `RefCount=0`/`volumes=[]` 不变；Publish 提升到 `volumes` 并移除内部条目，不重复计数；Unstage 同时释放两类引用 | 由 `TestEmbeddedStageRegistersStageReferenceWithoutChangingPublishedFields`、`TestUnstageSharedMountPreservesStageAndPublishedReferences`、`TestPublishPromotesStagedReferenceWithoutRefCountDrift` 与 Secret golden/兼容测试锁定；Unpublish 引用语义仍留待 Phase 2 明确 |
-| 清理错误语义 | `Unstage` 的 `RemoveVolume`/`StopFuseProcess` 失败只 warning 仍返回成功；Publish 失败路径有回滚但错误映射需保持 | Phase 2 必须返回可重试错误且幂等只用于目标状态已达成 |
-| 角色隔离 | `NewDriver` 按 `MOUNT_MODE` 无条件创建 node server；controller Deployment 配置 `MOUNT_MODE=embedded`，启动会 `NewMountState` + `InvalidateFusePIDs` 写节点 Secret（指向 controller 所在节点名） | `design.md` 5.7 要求 controller 路径懒初始化、不得触碰节点状态/挂载；Phase 2 落实并补测试 |
-| 状态持久化锁与冲突 | `saveToSecret` 持 `MountState.mutex` 跨 K8s Get+Update（5s timeout）；`UpdateSecretData` 无 409 重试；`NewMountState` 加载失败 warning 后以空状态启动 | Phase 2 不允许锁长期覆盖网络 I/O，保留 Secret 同步权威；加载失败策略需显式化，避免空状态覆盖远端 |
-| 全局 FUSE 锁 | 所有挂载启动/停止/探针/接管共享一个 `sync.RWMutex`，启动路径含 sleep/验证 | Phase 2 改为 per-mountKey 单写者，保持同 mountKey 串行、不同 mount 并发；并发基线见 §4.3 |
-| 能力声明不一致 | `GetPluginCapabilities` 声明 `VolumeExpansion_OFFLINE`，但 `ControllerExpandVolume` 为 `Unimplemented` | 记录为已知现状；是否删除声明或实现扩展由 P2-1 单独决策，不随内部重构顺手改 |
-| 未实现 RPC 与 gRPC 健壮性 | 12 个 RPC `Unimplemented`；interceptor 只有日志，无 panic recover、无并发限制 | Phase 2 增加 panic 恢复等不改变正常语义的保护 |
-| `GetAllMounts` 浅拷贝 | 外层 slice 与 `MountInfo` 复制，但 `Volumes` 底层切片共享 | 如调用方依赖隔离需在重构中修正并保持测试 |
+| Stage 引用登记 | 已按 Phase 1a 修复：Stage 写可选 `staged-volumes` 内部引用，对外 `RefCount=0`/`volumes=[]` 不变；Publish 提升到 `volumes` 并移除内部条目，不重复计数；Unstage 同时释放两类引用；Phase 2/EXP-003 明确 `NodeUnpublishVolume` 仅卸载 bind target、不释放引用 | 由 `TestEmbeddedStageRegistersStageReferenceWithoutChangingPublishedFields`、`TestUnstageSharedMountPreservesStageAndPublishedReferences`、`TestPublishPromotesStagedReferenceWithoutRefCountDrift` 与 Secret golden/兼容测试锁定；`TestPhase2SecretSchemaStaysReadableAcrossStageReferenceField` 锁定旧版本可读 |
+| 清理错误语义 | Phase 2/EXP-003 已修复：`StopFuseProcess` 失败返回 error 并保留进程/状态所有权；Unstage 失败返回可重试 `Unavailable`，成功才删除状态；幂等只用于目标状态已达成 | 由 `phase2_cleanup_errors_test.go`（`TestPhase2StopFuseProcessPreservesOwnershipOnFailures`、`TestPhase2StopFuseProcessRetriesStateRemovalFailure`、`TestPhase2UnstageOpaqueHandleRetriesAfterStopFailure`、`TestPhase2UnstageSharedVolumeReturnsErrorOnStateWriteFailure`）锁定；Unpublish 显式保留仅卸载 bind target、不释放引用语义 |
+| 角色隔离 | Phase 2/EXP-003 已修复：`NewDriver` 只记录配置；controller RPC 不初始化 node/PV；Node 首次 RPC 按 `MOUNT_MODE` 懒构造并缓存成功结果，失败返回 `Unavailable` 可重试；非法 mode 返回 `FailedPrecondition` 不 Fatal | 由 `phase2_driver_test.go` 锁定；`controllerService.ensurePVClient()` 首次 DeleteVolume 懒初始化 PV client，失败不缓存 |
+| 状态持久化锁与冲突 | Phase 2/EXP-003 已修复写锁范围：`persistMu` 串行化快照写，状态互斥锁不跨 Secret API I/O，写失败回滚内存；`UpdateSecretData` 仍无 409 重试，`NewMountState` 加载失败仍 warning 后以空状态启动 | 锁范围/回滚由 `phase2_concurrency_test.go` 与清理错误测试锁定；409 重试与加载失败策略留待 Phase 3 显式化，避免空状态覆盖远端 |
+| 全局 FUSE 锁 | Phase 2/EXP-003 已改为 per-mount `keyedLifecycleLocks`（同 mount 串行、不同 mount 并发、context 取消）；manager-wide 互斥锁只保护内存 map；`FuseSupervisor` 统一进程身份与停止语义 | 并发基线见 EXP-003 §4.3；由 `TestPhase2ConcurrentDifferentMountStartsOverlap`、`TestPhase2SameMountStageWaitersHonorContext`、`TestPhase2Supervisor*` 锁定 |
+| 能力声明不一致 | `GetPluginCapabilities` 声明 `VolumeExpansion_OFFLINE`，但 `ControllerExpandVolume` 为 `Unimplemented` | 记录为已知现状（L0-12 已知缺陷基线 P2-1）；是否删除声明或实现扩展单独决策，不随内部重构顺手改 |
+| 未实现 RPC 与 gRPC 健壮性 | 12 个 RPC `Unimplemented`；Phase 2/EXP-003 已为 unary interceptor 增加 panic recover（记录日志与堆栈，返回泛化 `Internal`，不泄露 panic 内容） | 正常响应与错误透传不变；由 `TestPhase2UnaryInterceptorRecoversPanic` 锁定 |
+| `GetAllMounts` 浅拷贝 | Phase 2/EXP-003 已修复：`GetMount`/`FindMountForVolume`/`FindMountsByClusterIDAndFSPath`/`GetAllMounts` 均返回含切片复制的深拷贝 | 由 `phase2_concurrency_test.go` 与现有 mount_state 测试保护 |
 | 容量边界 | 单 Secret 1MiB；无分片/前置上限检查；10k 独立挂载约 2.75MB（262.36% 超限）已无法写入 | 重构不得扩大单条状态大小或降低有效容量；保持 schema 兼容；若需更大规模另行设计并单独立项 |
 | P1-4 sidecar 连带重启 | provisioner v1.6.0/v5.0.1 均 `ExitOnConnectionLoss`，主容器重启会连带 sidecar；controller replicas=1 无 HA | EXP-002 已完成：升级 v5.0.1、移除 attacher、L1-04 改为故障域新口径；controller HA 按 G-5 暂缓，不修改 CSI 进程规避 |
-| Publish 路径校验顺序 | `CurvineSubPath` containment 检查在 `MountReady`/嵌套 Stage 之后；嵌套 Stage 会先拒绝越界路径，但当天生 MountReady 已就绪时仍会先做探针再拒绝 | 保持错误码 `InvalidArgument`；重构时要避免任何路径校验前产生挂载/绑定副作用 |
-| 其他运维项 | DeleteVolume 全量 List PV；HealthChecker 30s 只查存活；probe 超时 goroutine 残留；`GetPluginCapabilities` 等 | 属 Phase 2/3 优化与修复范围；需以本清单基线与新增测试对照 |
+| Publish 路径校验顺序 | Phase 2/EXP-003 已在 probe/启动挂载前校验 `CurvineSubPath` 与子路径 containment，越界路径不产生 FUSE/目录副作用 | 保持错误码 `InvalidArgument`；由 `TestPhase2InvalidPublishPathHasNoMountSideEffects` 锁定 |
+| 其他运维项 | DeleteVolume 全量 List PV；HealthChecker 30s 只查存活；probe 超时 goroutine 残留；`GetPluginCapabilities` 等 | 属 Phase 3/后续优化与修复范围；需以本清单基线与新增测试对照 |
 
 ## 6. 重构 Go/No-Go 门槛（防止玩具化）
 

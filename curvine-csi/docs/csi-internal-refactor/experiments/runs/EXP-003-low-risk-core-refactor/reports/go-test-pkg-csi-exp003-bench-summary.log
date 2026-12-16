@@ -1,0 +1,19 @@
+# 摘录自 env/reports/go-test-pkg-csi-exp003-bench.log（go test ./pkg/csi -run ^$ -bench BenchmarkEmbedded -benchtime=100x -benchmem -count=1）
+# klog 行已省略；以下为 benchmark 名称与对应 ns/op 结果行
+BenchmarkEmbeddedMountStatePersistence/per-mount-typical-100-16 100	    119037 ns/op	  244690 B/op	      85 allocs/op
+BenchmarkEmbeddedMountStatePersistence/per-mount-typical-1000-16 100	    868394 ns/op	 2446764 B/op	      90 allocs/op
+BenchmarkEmbeddedMountStatePersistence/per-mount-large-100-16 100	    168623 ns/op	  348248 B/op	      86 allocs/op
+BenchmarkEmbeddedMountStatePersistence/per-mount-large-1000-16 100	   1063233 ns/op	 3125776 B/op	      89 allocs/op
+BenchmarkEmbeddedMountStatePersistence/shared-typical-100-16 100	     43545 ns/op	   49914 B/op	      85 allocs/op
+BenchmarkEmbeddedMountStatePersistence/shared-typical-1000-16 100	    188112 ns/op	  415596 B/op	      87 allocs/op
+BenchmarkEmbeddedMountStateLookup/per-mount-typical-100-16              	     100	       812.8 ns/op	     144 B/op	       2 allocs/op
+BenchmarkEmbeddedMountStateLookup/per-mount-typical-1000-16             	     100	     12427 ns/op	     144 B/op	       2 allocs/op
+BenchmarkEmbeddedMountStateLookup/per-mount-typical-10000-16            	     100	    192390 ns/op	     144 B/op	       2 allocs/op
+BenchmarkEmbeddedMountStateLookup/per-mount-large-100-16                	     100	       746.6 ns/op	     144 B/op	       2 allocs/op
+BenchmarkEmbeddedMountStateLookup/per-mount-large-1000-16               	     100	     14680 ns/op	     144 B/op	       2 allocs/op
+BenchmarkEmbeddedMountStateLookup/per-mount-large-10000-16              	     100	    153053 ns/op	     144 B/op	       2 allocs/op
+BenchmarkEmbeddedMountStateLookup/shared-typical-100-16                 	     100	       992.4 ns/op	    1920 B/op	       2 allocs/op
+BenchmarkEmbeddedMountStateLookup/shared-typical-1000-16                	     100	      9022 ns/op	   16512 B/op	       2 allocs/op
+BenchmarkEmbeddedMountStateLookup/shared-typical-10000-16               	     100	     96289 ns/op	  163969 B/op	       2 allocs/op
+PASS
+ok  	github.com/curvineio/curvine-csi/pkg/csi	0.435s

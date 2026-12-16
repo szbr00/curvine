@@ -9,8 +9,8 @@
 | Phase 0 | EXP-000 | 冻结 r4 基线、保存点、文档与报告归档 | 无代码改动 | 已建立 |
 | Phase 1a | EXP-001 | P1-5 静态 PV 清理与不透明卷查找 | 低 | 已完成（EXP-001，tag `exp-csi-refactor-phase1a`） |
 | Phase 1b | EXP-002 | P1-4 sidecar 版本对齐与 L1-04 验收口径 | 低-中 | 已完成（EXP-002，tag `exp-csi-refactor-phase1b`） |
-| Phase 2 | EXP-003 | 低风险核心重构：精确身份、per-mount 串行化、FuseSupervisor、清理错误语义、controller/node 懒初始化 | 中 | 待执行（需 G-1、G-3、G-5） |
-| Phase 3 | EXP-004 | 保守 Reconciler/GC 与状态快照校验（Secret 仍为同步权威） | 中-高 | 待执行（需 Phase 2 通过） |
+| Phase 2 | EXP-003 | 低风险核心重构：精确身份、per-mount 串行化、FuseSupervisor、清理错误语义、controller/node 懒初始化 | 中 | 已完成（EXP-003，tag `exp-csi-refactor-phase2`） |
+| Phase 3 | EXP-004 | 保守 Reconciler/GC 与状态快照校验（Secret 仍为同步权威） | 中-高 | 待执行（Phase 2 已通过） |
 | Phase 4 | EXP-005 | 可选异步投影、节点本地 journal、更快 GC | 高 | 有条件探索（需 G-2、G-4 通过） |
 
 ## Phase 0：基线冻结（已完成）
@@ -74,7 +74,7 @@ external-provisioner v1.6.0 与 v5.0.1 均使用 `connection.OnConnectionLoss(co
 - 仅清单/脚本/文档改动时可直接回退该提交；不改动既有 Secret 与卷数据。
 - 验收记录：见 [EXP-002](./experiments/runs/EXP-002-p1-4-sidecar-alignment-l1-04/README.md)；provisioner 对齐 `v5.0.1` 并移除无职责 attacher，L1-04 新口径与 L1-01/L1-02/L1-03/L1-11 全部 PASS，harness 46 单测通过；controller HA 按 G-5 暂缓。
 
-## Phase 2：低风险核心重构（EXP-003）
+## Phase 2：低风险核心重构（EXP-003，已完成）
 
 ### 改动范围
 
@@ -96,6 +96,7 @@ external-provisioner v1.6.0 与 v5.0.1 均使用 `connection.OnConnectionLoss(co
 ### 回退点
 
 - 按子提交拆分（身份查找 → 串行化 → Supervisor → 错误语义/初始化），每步可单独 revert；阶段末打 tag `exp-csi-refactor-phase2`。
+- 验收记录：见 [EXP-003](./experiments/runs/EXP-003-low-risk-core-refactor/README.md)；镜像 `c67bcba7-r6`；23 个新增 Phase 2 单测与全量单测通过，L0/L1/L2-12/L3 子集/E4-00～E4-08 全通过（基线已知项与 B1/SKIP 口径不变）；容量字节不变，跨 mount 启动并发由 1 提升至 8，Secret 写期间状态读不再阻塞。
 
 ## Phase 3：保守 Reconciler 与状态校验（EXP-004）
 
