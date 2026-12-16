@@ -23,6 +23,8 @@
 
 完成条件：工作区干净；基线分支与 tag 指向保存点；实验分支从保存点出发；基线报告已归档可追溯。
 
+补充基线：契约清单见 [contract-inventory.md](./contract-inventory.md)；embedded 特征化测试位于 `pkg/csi/embedded_contract_test.go`，容量/并发基线位于 `pkg/csi/embedded_baseline_test.go`。
+
 ## Phase 1a：P1-5 静态 PV 清理与精确查找（EXP-001）
 
 ### 改动范围

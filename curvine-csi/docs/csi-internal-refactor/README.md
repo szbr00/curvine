@@ -32,6 +32,7 @@
 | [design.md](./design.md) | 长期架构判断、CSI-only 分层设计、模块边界与前置技术验证 |
 | [roadmap.md](./roadmap.md) | 分阶段计划、P1-4/P1-5 落点、验收门、提交与回退策略 |
 | [risks.md](./risks.md) | 重构代价、性能影响、行为与上下游语义风险及缓解措施 |
+| [contract-inventory.md](./contract-inventory.md) | 上下游契约、能力矩阵、Secret/路径 golden、容量并发基线、已知缺陷与 Go/No-Go 门槛 |
 | [experiments/README.md](./experiments/README.md) | 实验报告留存规范、目录约定、对照指标与执行流程 |
 | [experiments/INDEX.md](./experiments/INDEX.md) | 实验总索引，按时间追溯每次实验与结论 |
 | [experiments/runs/EXP-000-baseline-r4/](./experiments/runs/EXP-000-baseline-r4/README.md) | 重构前 r4 基线快照与原始报告 |
