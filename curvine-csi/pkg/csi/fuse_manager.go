@@ -362,7 +362,9 @@ func (fm *FuseManager) MountReady(mntPath, clusterID string) (bool, error) {
 	return true, nil
 }
 
-// StopFuseProcess stops a FUSE process and clears its mount state.
+// StopFuseProcess stops a FUSE process and clears its mount state. Any
+// underlying failure leaves ownership records intact so the caller can retry
+// instead of acknowledging a teardown that did not happen.
 func (fm *FuseManager) StopFuseProcess(mntPath, clusterID string) error {
 	key := getProcessKey(mntPath, clusterID)
 	unlockKey, lockErr := fm.lifecycle.acquire(context.Background(), key)
@@ -383,31 +385,38 @@ func (fm *FuseManager) StopFuseProcess(mntPath, clusterID string) error {
 		lazyUnmount = umountLazy
 	}
 	if err := lazyUnmount(mntPath); err != nil {
-		klog.Warningf("Failed to unmount %s: %v", mntPath, err)
+		klog.Errorf("Failed to unmount %s: %v", mntPath, err)
+		return fmt.Errorf("failed to unmount %s: %w", mntPath, err)
 	}
 
 	if exists {
 		if err := fm.supervisor().Stop(proc); err != nil {
-			klog.Warningf("Failed to stop FUSE process %d: %v", proc.PID, err)
+			klog.Errorf("Failed to stop FUSE process %d: %v", proc.PID, err)
+			return fmt.Errorf("failed to stop FUSE process %d: %w", proc.PID, err)
 		}
+	}
+	// Stop a successor or stray daemon still serving this mount point.
+	for _, info := range fm.discoverFuseProcesses(mntPath) {
+		if err := fm.killPID(info.PID); err != nil {
+			klog.Errorf("Failed to kill FUSE process %d for %s: %v", info.PID, mntPath, err)
+			return fmt.Errorf("failed to kill FUSE process %d for %s: %w", info.PID, mntPath, err)
+		}
+	}
+
+	// Remove from mount state before dropping local ownership, so a failed
+	// state write can still be retried against the same process entry.
+	if fm.mountState != nil {
+		if err := fm.mountState.RemoveMount(mntPath, clusterID); err != nil {
+			klog.Errorf("Failed to remove mount state for %s: %v", key, err)
+			return fmt.Errorf("failed to remove mount state for %s: %w", key, err)
+		}
+	}
+	if exists {
 		fm.mutex.Lock()
 		if current, ok := fm.processes[key]; ok && current == proc {
 			delete(fm.processes, key)
 		}
 		fm.mutex.Unlock()
-	}
-	// Stop a successor or stray daemon still serving this mount point.
-	for _, info := range fm.discoverFuseProcesses(mntPath) {
-		if err := fm.killPID(info.PID); err != nil && !errors.Is(err, syscall.ESRCH) {
-			klog.Warningf("Failed to kill FUSE process %d for %s: %v", info.PID, mntPath, err)
-		}
-	}
-
-	// Remove from mount state
-	if fm.mountState != nil {
-		if err := fm.mountState.RemoveMount(mntPath, clusterID); err != nil {
-			klog.Warningf("Failed to remove mount state: %v", err)
-		}
 	}
 
 	klog.Infof("Stopped FUSE process for %s", key)

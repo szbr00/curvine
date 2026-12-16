@@ -307,26 +307,62 @@ func (n *nodeService) NodeUnstageVolume(ctx context.Context, request *csi.NodeUn
 			continue
 		}
 
-		// Remove volume from mount state
-		if err := n.mountState.RemoveVolume(mntPath, clusterID, volumeID); err != nil {
-			klog.Warningf("RequestID: %s, Failed to remove volume from mount state: %v", requestID, err)
+		referenceMount := current
+		if tracked, ok := n.mountState.GetMount(mntPath, clusterID); ok {
+			referenceMount = tracked
 		}
-
-		// Check reference count
-		mountInfo, exists = n.mountState.GetMount(mntPath, clusterID)
-		if exists && mountInfo.RefCount == 0 && len(mountInfo.StageVolumes) == 0 {
-			// No more published or staged volumes use this mount; stop FUSE process.
+		noOtherReferences := (len(referenceMount.Volumes) == 0 && len(referenceMount.StageVolumes) == 0) ||
+			n.mountOnlyReferencesVolume(referenceMount, volumeID)
+		if noOtherReferences {
+			// Last reference (or a zero-reference legacy fallback mount): stop
+			// the shared mount directly. Keeping the reference until
+			// StopFuseProcess succeeds lets a retry find the mount through the
+			// same opaque lookup.
 			klog.Infof("RequestID: %s, No more volumes using mount point %s@%s, stopping FUSE process",
 				requestID, mntPath, clusterID)
 			if err := n.fuseManager.StopFuseProcess(mntPath, clusterID); err != nil {
-				klog.Warningf("RequestID: %s, Failed to stop FUSE process: %v", requestID, err)
+				unlock()
+				klog.Errorf("RequestID: %s, Failed to stop FUSE process for %s@%s: %v",
+					requestID, mntPath, clusterID, err)
+				return nil, status.Errorf(codes.Unavailable,
+					"Failed to stop FUSE process for mount %s@%s: %v", mntPath, clusterID, err)
 			}
+			unlock()
+			klog.Infof("RequestID: %s, Successfully unstaged volume: %s", requestID, volumeID)
+			return &csi.NodeUnstageVolumeResponse{}, nil
+		}
+
+		// Other volumes still share this mount; only release this reference.
+		if err := n.mountState.RemoveVolume(mntPath, clusterID, volumeID); err != nil {
+			unlock()
+			klog.Errorf("RequestID: %s, Failed to remove volume %s from mount state: %v", requestID, volumeID, err)
+			return nil, status.Errorf(codes.Unavailable,
+				"Failed to remove volume %s from mount state: %v", volumeID, err)
 		}
 		unlock()
 
 		klog.Infof("RequestID: %s, Successfully unstaged volume: %s", requestID, volumeID)
 		return &csi.NodeUnstageVolumeResponse{}, nil
 	}
+}
+
+// mountOnlyReferencesVolume reports whether volumeID is the only published or
+// staged reference on the mount.
+func (n *nodeService) mountOnlyReferencesVolume(mount *MountInfo, volumeID string) bool {
+	found := false
+	for _, id := range mount.Volumes {
+		if id != volumeID {
+			return false
+		}
+		found = true
+	}
+	for _, id := range mount.StageVolumes {
+		if id != volumeID {
+			return false
+		}
+		found = true
+	}
+	return found
 }
 
 // NodePublishVolume mounts the volume on the node.
