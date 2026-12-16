@@ -122,7 +122,7 @@ CSI RPC (identity / controller / node)
 ## 6. P1-4 / P1-5 与架构的关系
 
 - **P1-5** 是不透明卷身份原则的直接落点：先精确查找、解析仅作 fallback；补齐 Stage 成功后的引用登记与清理收敛。属于低风险第一批改动。
-- **P1-4** 是故障域与验收口径问题：sidecar v1.6.0/v5.0.1 均会在 CSI socket 断连时退出，升级只解决版本漂移，不实现零重启。通过版本对齐 + controller HA/部署收敛 + 调整 L1-04 验收口径处理，不通过修改 CSI 内部去规避 sidecar 行为。
+- **P1-4** 是故障域与验收口径问题：sidecar v1.6.0/v5.0.1 均会在 CSI socket 断连时退出，升级只解决版本漂移，不实现零重启。通过版本对齐 + controller HA/部署收敛 + 调整 L1-04 验收口径处理，不通过修改 CSI 内部去规避 sidecar 行为（EXP-002 已完成 v5.0.1 对齐、移除 attacher 与 L1-04 新口径；controller HA 因 G-5 暂缓）。
 
 ## 7. 实施前必须验证的技术前提（Go/No-Go）
 

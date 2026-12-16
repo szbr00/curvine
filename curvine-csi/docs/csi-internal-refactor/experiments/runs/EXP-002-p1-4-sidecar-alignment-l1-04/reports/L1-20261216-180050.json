@@ -1,0 +1,256 @@
+{
+  "suite": "L1",
+  "run_id": "20261216-180050",
+  "generated_at": "2026-12-16T18:06:46+0800",
+  "base_fs": "/csi-stability/l1-20261216-180050",
+  "mode": "embedded",
+  "cases": [
+    {
+      "case": "L1-01",
+      "title": "控制面空闲重启",
+      "mode": "C",
+      "method": "集群集成",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "baseline volume V1/P1 running",
+          "ok": true,
+          "defect": true,
+          "detail": "setup={'sc': 'l1-l1-01-v1-20261216-180050', 'pvc': 'pvc-v1', 'pv': {'apiVersion': 'v1', 'kind': 'PersistentVolume', 'metadata': {'annotations': {'pv.kubernetes.io/provisioned-by': 'curvine', 'volume.kubernetes.io/provisioner-deletion-secret-name': '', 'volume.kubernetes.io/provisioner-deletion-secret-namespace': ''}, 'creationTimestamp': '2026-12-16T10:01:02Z', 'finalizers': ['external-provisioner.volume.kubernetes.io/finalizer', 'kubernetes.io/pv-protection'], 'name': 'pvc-c211fd56-74f6-400b-8ea9-c5c4b1bdaac1', 'resourceVersion': '67957', 'uid': '5f495647-59f8-4123-8103-773894169e0a'}, 'spec': {'accessModes': ['ReadWriteMany'], 'capacity': {'storage': '1Gi'}, 'claimRef': {'apiVersion': 'v1', 'kind': 'PersistentVolumeClaim', 'name': 'pvc-v1', 'namespace': 'csi-l1-l1-01-20261216-180050', 'resourceVersion': '67945', 'uid': 'c211fd56-74f6-400b-8ea9-c5c4b1bdaac1'}, 'csi': {'driver': 'curvine', 'volumeAttributes': {'author': 'curvine.io', 'curvine-path': '/csi-stability/l1-20261216-180050/l1-01/vol/pvc-c211fd56-74f6-400b-8ea9-c5c4b1bdaac1', 'fs-path': '/csi-stability/l1-20261216-180050/l1-01/vol', 'master-addrs': '<node-ip>:8995', 'path-type': 'DirectoryOrCreate', 'storage.kubernetes.io/csiProvisionerIdentity': '1797415247923-6283-curvine'}, 'volumeHandle': '8e9746a4@/csi-stability/l1-20261216-180050/l1-01/vol@pvc-c211fd56-74f6-400b-8ea9-c5c4b1bdaac1'}, 'persistentVolumeReclaimPolicy': 'Delete', 'storageClassName': 'l1-l1-01-v1-20261216-180050', 'volumeMode': 'Filesystem'}, 'status': {'lastPhaseTransitionTime': '2026-12-16T10:01:02Z', 'phase': 'Bound'}}, 'handle': '8e9746a4@/csi-stability/l1-20261216-180050/l1-01/vol@pvc-c211fd56-74f6-400b-8ea9-c5c4b1bdaac1', 'pod': 'pod-v1', 'bound': True, 'running': True}"
+        },
+        {
+          "name": "baseline write/read works",
+          "ok": true,
+          "defect": true,
+          "detail": "write_rc=0, read_rc=0, out=l1-01-base"
+        },
+        {
+          "name": "during controller downtime, existing PVC new Pod stages/publishes and reads/writes",
+          "ok": true,
+          "defect": true,
+          "detail": "p1b=True; read=l1-01-base; write=pod-v1b"
+        },
+        {
+          "name": "existing P1 unaffected during controller restart",
+          "ok": true,
+          "defect": true,
+          "detail": "phase=Running; stream=tick-2->tick-5; read=l1-01-basetick-5"
+        },
+        {
+          "name": "controller recovers Ready",
+          "ok": true,
+          "defect": true,
+          "detail": "old=curvine-csi-controller-78d5df6d8b-5hz2z, new=curvine-csi-controller-78d5df6d8b-cn6n6"
+        },
+        {
+          "name": "controller csi-plugin container-level restart recovers",
+          "ok": true,
+          "defect": true,
+          "detail": "killed=True, out=killed:3720254\n, restartCount=1"
+        },
+        {
+          "name": "after controller recovery new PVC/Pod provisions, mounts, reads/writes",
+          "ok": true,
+          "defect": true,
+          "detail": "setup={'sc': 'l1-l1-01-v2-20261216-180050', 'pvc': 'pvc-v2', 'pv': {'apiVersion': 'v1', 'kind': 'PersistentVolume', 'metadata': {'annotations': {'pv.kubernetes.io/provisioned-by': 'curvine', 'volume.kubernetes.io/provisioner-deletion-secret-name': '', 'volume.kubernetes.io/provisioner-deletion-secret-namespace': ''}, 'creationTimestamp': '2026-12-16T10:01:25Z', 'finalizers': ['external-provisioner.volume.kubernetes.io/finalizer', 'kubernetes.io/pv-protection'], 'name': 'pvc-2d0ed8ea-08c6-4148-9685-36fe1c5c8021', 'resourceVersion': '68046', 'uid': '3dfdc2dc-0c92-4bf1-9fc4-9a5200dedb43'}, 'spec': {'accessModes': ['ReadWriteMany'], 'capacity': {'storage': '1Gi'}, 'claimRef': {'apiVersion': 'v1', 'kind': 'PersistentVolumeClaim', 'name': 'pvc-v2', 'namespace': 'csi-l1-l1-01-20261216-180050', 'resourceVersion': '68025', 'uid': '2d0ed8ea-08c6-4148-9685-36fe1c5c8021'}, 'csi': {'driver': 'curvine', 'volumeAttributes': {'author': 'curvine.io', 'curvine-path': '/csi-stability/l1-20261216-180050/l1-01/vol2/pvc-2d0ed8ea-08c6-4148-9685-36fe1c5c8021', 'fs-path': '/csi-stability/l1-20261216-180050/l1-01/vol2', 'master-addrs': '<node-ip>:8995', 'path-type': 'DirectoryOrCreate', 'storage.kubernetes.io/csiProvisionerIdentity': '1797415273077-4525-curvine'}, 'volumeHandle': '8e9746a4@/csi-stability/l1-20261216-180050/l1-01/vol2@pvc-2d0ed8ea-08c6-4148-9685-36fe1c5c8021'}, 'persistentVolumeReclaimPolicy': 'Delete', 'storageClassName': 'l1-l1-01-v2-20261216-180050', 'volumeMode': 'Filesystem'}, 'status': {'lastPhaseTransitionTime': '2026-12-16T10:01:25Z', 'phase': 'Bound'}}, 'handle': '8e9746a4@/csi-stability/l1-20261216-180050/l1-01/vol2@pvc-2d0ed8ea-08c6-4148-9685-36fe1c5c8021', 'pod': 'pod-v2', 'bound': True, 'running': True}; ok=True"
+        },
+        {
+          "name": "state carrier for V1 unchanged by controller restart",
+          "ok": true,
+          "defect": true,
+          "detail": "before={'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/47f6038f3b75bc6da6a1eb4022fbdf5d/fuse-mount', 'fs-path': '/csi-stability/l1-20261216-180050/l1-01/vol', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 1166, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/l1-20261216-180050/l1-01/vol@pvc-c211fd56-74f6-400b-8ea9-c5c4b1bdaac1']}; after={'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/47f6038f3b75bc6da6a1eb4022fbdf5d/fuse-mount', 'fs-path': '/csi-stability/l1-20261216-180050/l1-01/vol', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 1166, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/l1-20261216-180050/l1-01/vol@pvc-c211fd56-74f6-400b-8ea9-c5c4b1bdaac1']}"
+        }
+      ],
+      "notes": [
+        "duration=42.9s"
+      ]
+    },
+    {
+      "case": "L1-02",
+      "title": "CreateVolume 过程中控制面被杀",
+      "mode": "C",
+      "method": "集群集成",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "baseline V1/P1 running",
+          "ok": true,
+          "defect": true,
+          "detail": "setup={'sc': 'l1-l1-02-v1-20261216-180050', 'pvc': 'pvc-v1', 'pv': {'apiVersion': 'v1', 'kind': 'PersistentVolume', 'metadata': {'annotations': {'pv.kubernetes.io/provisioned-by': 'curvine', 'volume.kubernetes.io/provisioner-deletion-secret-name': '', 'volume.kubernetes.io/provisioner-deletion-secret-namespace': ''}, 'creationTimestamp': '2026-12-16T10:01:51Z', 'finalizers': ['external-provisioner.volume.kubernetes.io/finalizer', 'kubernetes.io/pv-protection'], 'name': 'pvc-2b50c177-119a-47b0-9c3b-badf9bdcbd9a', 'resourceVersion': '68143', 'uid': 'd3bda1a1-b930-4eee-a523-0839b0470a2a'}, 'spec': {'accessModes': ['ReadWriteMany'], 'capacity': {'storage': '1Gi'}, 'claimRef': {'apiVersion': 'v1', 'kind': 'PersistentVolumeClaim', 'name': 'pvc-v1', 'namespace': 'csi-l1-l1-02-20261216-180050', 'resourceVersion': '68133', 'uid': '2b50c177-119a-47b0-9c3b-badf9bdcbd9a'}, 'csi': {'driver': 'curvine', 'volumeAttributes': {'author': 'curvine.io', 'curvine-path': '/csi-stability/l1-20261216-180050/l1-02/v1/pvc-2b50c177-119a-47b0-9c3b-badf9bdcbd9a', 'fs-path': '/csi-stability/l1-20261216-180050/l1-02/v1', 'master-addrs': '<node-ip>:8995', 'path-type': 'DirectoryOrCreate', 'storage.kubernetes.io/csiProvisionerIdentity': '1797415273077-4525-curvine'}, 'volumeHandle': '8e9746a4@/csi-stability/l1-20261216-180050/l1-02/v1@pvc-2b50c177-119a-47b0-9c3b-badf9bdcbd9a'}, 'persistentVolumeReclaimPolicy': 'Delete', 'storageClassName': 'l1-l1-02-v1-20261216-180050', 'volumeMode': 'Filesystem'}, 'status': {'lastPhaseTransitionTime': '2026-12-16T10:01:51Z', 'phase': 'Bound'}}, 'handle': '8e9746a4@/csi-stability/l1-20261216-180050/l1-02/v1@pvc-2b50c177-119a-47b0-9c3b-badf9bdcbd9a', 'pod': 'pod-v1', 'bound': True, 'running': True}"
+        },
+        {
+          "name": "repeated CreateVolume + controller kill converges to exactly 1 PV/dir, Bound and usable",
+          "ok": true,
+          "defect": true,
+          "detail": "iter0: bound=True, pvs=1, dir=True, ctrl=True, pod=True, rw=True; iter1: bound=True, pvs=1, dir=True, ctrl=True, pod=True, rw=True; iter2: bound=True, pvs=1, dir=True, ctrl=True, pod=True, rw=True; iter3: bound=True, pvs=1, dir=True, ctrl=True, pod=True, rw=True; iter4: bound=True, pvs=1, dir=True, ctrl=True, pod=True, rw=True"
+        },
+        {
+          "name": "existing V1/P1 unaffected across CreateVolume fault iterations",
+          "ok": true,
+          "defect": true,
+          "detail": "stream=tick-81->tick-84; read=l1-02-base"
+        }
+      ],
+      "notes": [
+        "duration=104.3s"
+      ]
+    },
+    {
+      "case": "L1-03",
+      "title": "DeleteVolume 过程中控制面被杀",
+      "mode": "C",
+      "method": "集群集成",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "control volume V1/P1 running",
+          "ok": true,
+          "defect": true,
+          "detail": "setup={'sc': 'l1-l1-03-ctrl-20261216-180050', 'pvc': 'pvc-ctrl', 'pv': {'apiVersion': 'v1', 'kind': 'PersistentVolume', 'metadata': {'annotations': {'pv.kubernetes.io/provisioned-by': 'curvine', 'volume.kubernetes.io/provisioner-deletion-secret-name': '', 'volume.kubernetes.io/provisioner-deletion-secret-namespace': ''}, 'creationTimestamp': '2026-12-16T10:03:42Z', 'finalizers': ['external-provisioner.volume.kubernetes.io/finalizer', 'kubernetes.io/pv-protection'], 'name': 'pvc-3d404e5f-8035-47c7-8411-47bf26860f12', 'resourceVersion': '68625', 'uid': '6e9c228d-7c5f-4b30-9af5-5990cc085aea'}, 'spec': {'accessModes': ['ReadWriteMany'], 'capacity': {'storage': '1Gi'}, 'claimRef': {'apiVersion': 'v1', 'kind': 'PersistentVolumeClaim', 'name': 'pvc-ctrl', 'namespace': 'csi-l1-l1-03-20261216-180050', 'resourceVersion': '68614', 'uid': '3d404e5f-8035-47c7-8411-47bf26860f12'}, 'csi': {'driver': 'curvine', 'volumeAttributes': {'author': 'curvine.io', 'curvine-path': '/csi-stability/l1-20261216-180050/l1-03/control/pvc-3d404e5f-8035-47c7-8411-47bf26860f12', 'fs-path': '/csi-stability/l1-20261216-180050/l1-03/control', 'master-addrs': '<node-ip>:8995', 'path-type': 'DirectoryOrCreate', 'storage.kubernetes.io/csiProvisionerIdentity': '1797415380892-3157-curvine'}, 'volumeHandle': '8e9746a4@/csi-stability/l1-20261216-180050/l1-03/control@pvc-3d404e5f-8035-47c7-8411-47bf26860f12'}, 'persistentVolumeReclaimPolicy': 'Delete', 'storageClassName': 'l1-l1-03-ctrl-20261216-180050', 'volumeMode': 'Filesystem'}, 'status': {'lastPhaseTransitionTime': '2026-12-16T10:03:42Z', 'phase': 'Bound'}}, 'handle': '8e9746a4@/csi-stability/l1-20261216-180050/l1-03/control@pvc-3d404e5f-8035-47c7-8411-47bf26860f12', 'pod': 'pod-ctrl', 'bound': True, 'running': True}"
+        },
+        {
+          "name": "DeleteVolume during controller kill converges: target dir/PVC/PV released, idempotent",
+          "ok": true,
+          "defect": true,
+          "detail": "t0: bound=True, used=True, target=/csi-stability/l1-20261216-180050/l1-03/target0/pvc-668f158d-489c-4dba-8623-932a4b5e701a, dir_gone=True, pvc_gone=True, pv_gone=True, ctrl=True; t1: bound=True, used=True, target=/csi-stability/l1-20261216-180050/l1-03/target1/pvc-ac23138a-584b-4796-8660-adb87996323a, dir_gone=True, pvc_gone=True, pv_gone=True, ctrl=True"
+        },
+        {
+          "name": "control volume/sibling directory unaffected",
+          "ok": true,
+          "defect": true,
+          "detail": "phase=Running; read=l1-03-control; ctrl_dir=True"
+        }
+      ],
+      "notes": [
+        "duration=75.0s"
+      ]
+    },
+    {
+      "case": "L1-04",
+      "title": "控制面容器重启与 sidecar 故障域",
+      "mode": "C",
+      "method": "集群集成",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "baseline V1/P1 running",
+          "ok": true,
+          "defect": true,
+          "detail": "setup={'sc': 'l1-l1-04-v1-20261216-180050', 'pvc': 'pvc-v1', 'pv': {'apiVersion': 'v1', 'kind': 'PersistentVolume', 'metadata': {'annotations': {'pv.kubernetes.io/provisioned-by': 'curvine', 'volume.kubernetes.io/provisioner-deletion-secret-name': '', 'volume.kubernetes.io/provisioner-deletion-secret-namespace': ''}, 'creationTimestamp': '2026-12-16T10:05:03Z', 'finalizers': ['external-provisioner.volume.kubernetes.io/finalizer', 'kubernetes.io/pv-protection'], 'name': 'pvc-63dbd3d1-75b7-484d-825d-29f000251279', 'resourceVersion': '68860', 'uid': 'a6f438d6-95f7-4226-9c15-4ee07ac1a54a'}, 'spec': {'accessModes': ['ReadWriteMany'], 'capacity': {'storage': '1Gi'}, 'claimRef': {'apiVersion': 'v1', 'kind': 'PersistentVolumeClaim', 'name': 'pvc-v1', 'namespace': 'csi-l1-l1-04-20261216-180050', 'resourceVersion': '68849', 'uid': '63dbd3d1-75b7-484d-825d-29f000251279'}, 'csi': {'driver': 'curvine', 'volumeAttributes': {'author': 'curvine.io', 'curvine-path': '/csi-stability/l1-20261216-180050/l1-04/vol/pvc-63dbd3d1-75b7-484d-825d-29f000251279', 'fs-path': '/csi-stability/l1-20261216-180050/l1-04/vol', 'master-addrs': '<node-ip>:8995', 'path-type': 'DirectoryOrCreate', 'storage.kubernetes.io/csiProvisionerIdentity': '1797415464678-8825-curvine'}, 'volumeHandle': '8e9746a4@/csi-stability/l1-20261216-180050/l1-04/vol@pvc-63dbd3d1-75b7-484d-825d-29f000251279'}, 'persistentVolumeReclaimPolicy': 'Delete', 'storageClassName': 'l1-l1-04-v1-20261216-180050', 'volumeMode': 'Filesystem'}, 'status': {'lastPhaseTransitionTime': '2026-12-16T10:05:03Z', 'phase': 'Bound'}}, 'handle': '8e9746a4@/csi-stability/l1-20261216-180050/l1-04/vol@pvc-63dbd3d1-75b7-484d-825d-29f000251279', 'pod': 'pod-v1', 'bound': True, 'running': True}"
+        },
+        {
+          "name": "controller csi-provisioner image aligned to v5.0.1",
+          "ok": true,
+          "defect": true,
+          "detail": "pod=curvine-csi-controller-78d5df6d8b-lh8cm; image=127.0.0.1:5000/mirror/sig-storage/csi-provisioner:v5.0.1"
+        },
+        {
+          "name": "csi-provisioner container restarts and recovers alone",
+          "ok": true,
+          "defect": true,
+          "detail": "killed=True, out=killed:3745668\n, restart=1"
+        },
+        {
+          "name": "sidecar restart does not restart main container",
+          "ok": true,
+          "defect": true,
+          "detail": "plugin restarts 0->0"
+        },
+        {
+          "name": "concurrent create/delete converge during/after sidecar restart",
+          "ok": true,
+          "defect": true,
+          "detail": "b1=True, b2=True, t1_gone=True"
+        },
+        {
+          "name": "controller main restart triggers expected sidecar exit/restart and recovery",
+          "ok": true,
+          "defect": true,
+          "detail": "killed=True, out=killed:3745632\n, plugin_restart=1, provisioner_restart=2, controller=curvine-csi-controller-78d5df6d8b-lh8cm"
+        },
+        {
+          "name": "concurrent create/delete converge after main container restart",
+          "ok": true,
+          "defect": true,
+          "detail": "b3=True, t2_gone=True, provisioner_ready=2"
+        },
+        {
+          "name": "existing volume and mount state unaffected after controller restart recovery",
+          "ok": true,
+          "defect": true,
+          "detail": "issues=[]; phase=Running; read=l1-04-base; write_ok=True; state=[]"
+        },
+        {
+          "name": "cleanup leaves no orphan mount or Secret state entries",
+          "ok": true,
+          "defect": true,
+          "detail": "clean=True; absent=[]; entries=0; procs=0"
+        }
+      ],
+      "notes": [
+        "duration=56.9s"
+      ]
+    },
+    {
+      "case": "L1-11",
+      "title": "控制面不可用时的数据面与存量卷新建 Pod",
+      "mode": "C",
+      "method": "集群集成",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "baseline V1/P1 running",
+          "ok": true,
+          "defect": true,
+          "detail": "setup={'sc': 'l1-l1-11-vol1-20261216-180050', 'pvc': 'pvc-v1', 'pv': {'apiVersion': 'v1', 'kind': 'PersistentVolume', 'metadata': {'annotations': {'pv.kubernetes.io/provisioned-by': 'curvine', 'volume.kubernetes.io/provisioner-deletion-secret-name': '', 'volume.kubernetes.io/provisioner-deletion-secret-namespace': ''}, 'creationTimestamp': '2026-12-16T10:06:06Z', 'finalizers': ['external-provisioner.volume.kubernetes.io/finalizer', 'kubernetes.io/pv-protection'], 'name': 'pvc-d651016d-5548-4e18-bc32-fa8b3b2d73b8', 'resourceVersion': '69034', 'uid': '54b1aa01-4748-4ecc-a91a-32b2ce325d26'}, 'spec': {'accessModes': ['ReadWriteMany'], 'capacity': {'storage': '1Gi'}, 'claimRef': {'apiVersion': 'v1', 'kind': 'PersistentVolumeClaim', 'name': 'pvc-v1', 'namespace': 'csi-l1-l1-11-20261216-180050', 'resourceVersion': '69021', 'uid': 'd651016d-5548-4e18-bc32-fa8b3b2d73b8'}, 'csi': {'driver': 'curvine', 'volumeAttributes': {'author': 'curvine.io', 'curvine-path': '/csi-stability/l1-20261216-180050/l1-11/vol1/pvc-d651016d-5548-4e18-bc32-fa8b3b2d73b8', 'fs-path': '/csi-stability/l1-20261216-180050/l1-11/vol1', 'master-addrs': '<node-ip>:8995', 'path-type': 'DirectoryOrCreate', 'storage.kubernetes.io/csiProvisionerIdentity': '1797415534531-2848-curvine'}, 'volumeHandle': '8e9746a4@/csi-stability/l1-20261216-180050/l1-11/vol1@pvc-d651016d-5548-4e18-bc32-fa8b3b2d73b8'}, 'persistentVolumeReclaimPolicy': 'Delete', 'storageClassName': 'l1-l1-11-vol1-20261216-180050', 'volumeMode': 'Filesystem'}, 'status': {'lastPhaseTransitionTime': '2026-12-16T10:06:06Z', 'phase': 'Bound'}}, 'handle': '8e9746a4@/csi-stability/l1-20261216-180050/l1-11/vol1@pvc-d651016d-5548-4e18-bc32-fa8b3b2d73b8', 'pod': 'pod-v1', 'bound': True, 'running': True}"
+        },
+        {
+          "name": "controller scaled to zero/unavailable",
+          "ok": true,
+          "defect": true,
+          "detail": "controller_pod=None"
+        },
+        {
+          "name": "existing P1 I/O uninterrupted while controller unavailable",
+          "ok": true,
+          "defect": true,
+          "detail": "stream=tick-1->tick-4; read=l1-11-base"
+        },
+        {
+          "name": "new Pod on existing PVC stages/publishes/reads/writes without controller",
+          "ok": true,
+          "defect": true,
+          "detail": "p1b=True; read=l1-11-base; rw=True"
+        },
+        {
+          "name": "new PVC remains Pending without PV while controller unavailable",
+          "ok": true,
+          "defect": true,
+          "detail": "phase=Pending, pvs=0"
+        },
+        {
+          "name": "controller restored and pending PVC converges to Bound within T_recover",
+          "ok": true,
+          "defect": true,
+          "detail": "ctrl=curvine-csi-controller-78d5df6d8b-d96cc; phase=Bound"
+        },
+        {
+          "name": "post-restore new volume mounts and reads/writes",
+          "ok": true,
+          "defect": true,
+          "detail": "pod=True; rw=True"
+        },
+        {
+          "name": "P1b and existing P1 remain healthy after controller restore",
+          "ok": true,
+          "defect": true,
+          "detail": "p1b_ok=True"
+        }
+      ],
+      "notes": [
+        "controller 恢复无残留半创建对象：PVC/PV 数量与目录检查见报告快照",
+        "duration=45.0s"
+      ]
+    }
+  ]
+}

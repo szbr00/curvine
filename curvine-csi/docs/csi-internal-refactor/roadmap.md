@@ -8,7 +8,7 @@
 | --- | --- | --- | --- | --- |
 | Phase 0 | EXP-000 | 冻结 r4 基线、保存点、文档与报告归档 | 无代码改动 | 已建立 |
 | Phase 1a | EXP-001 | P1-5 静态 PV 清理与不透明卷查找 | 低 | 已完成（EXP-001，tag `exp-csi-refactor-phase1a`） |
-| Phase 1b | EXP-002 | P1-4 sidecar 版本对齐与 L1-04 验收口径 | 低-中 | 待执行 |
+| Phase 1b | EXP-002 | P1-4 sidecar 版本对齐与 L1-04 验收口径 | 低-中 | 已完成（EXP-002，tag `exp-csi-refactor-phase1b`） |
 | Phase 2 | EXP-003 | 低风险核心重构：精确身份、per-mount 串行化、FuseSupervisor、清理错误语义、controller/node 懒初始化 | 中 | 待执行（需 G-1、G-3、G-5） |
 | Phase 3 | EXP-004 | 保守 Reconciler/GC 与状态快照校验（Secret 仍为同步权威） | 中-高 | 待执行（需 Phase 2 通过） |
 | Phase 4 | EXP-005 | 可选异步投影、节点本地 journal、更快 GC | 高 | 有条件探索（需 G-2、G-4 通过） |
@@ -49,7 +49,7 @@
 - 回退到 `csi-stability-savepoint-r4` 或上一阶段 tag；本阶段不涉及部署拓扑和持久化格式。
 - 验收记录：见 [EXP-001](./experiments/runs/EXP-001-p1-5-static-pv-cleanup/README.md)；镜像 `c67bcba7-r5`；单测、L0-06/L0-11、E4-04/E4-06 全部通过。
 
-## Phase 1b：P1-4 sidecar 连带重启与故障域（EXP-002）
+## Phase 1b：P1-4 sidecar 连带重启与故障域（EXP-002，已完成）
 
 ### 结论前提
 
@@ -72,6 +72,7 @@ external-provisioner v1.6.0 与 v5.0.1 均使用 `connection.OnConnectionLoss(co
 ### 回退点
 
 - 仅清单/脚本/文档改动时可直接回退该提交；不改动既有 Secret 与卷数据。
+- 验收记录：见 [EXP-002](./experiments/runs/EXP-002-p1-4-sidecar-alignment-l1-04/README.md)；provisioner 对齐 `v5.0.1` 并移除无职责 attacher，L1-04 新口径与 L1-01/L1-02/L1-03/L1-11 全部 PASS，harness 46 单测通过；controller HA 按 G-5 暂缓。
 
 ## Phase 2：低风险核心重构（EXP-003）
 

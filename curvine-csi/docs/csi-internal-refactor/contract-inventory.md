@@ -1,6 +1,6 @@
 # embedded 模式上下游契约、能力、容量与并发清单
 
-> 状态：Phase 0 契约冻结（2026-12-16）；Phase 1a/EXP-001 已更新 P1-5 与 Stage 引用事实
+> 状态：Phase 0 契约冻结（2026-12-16）；Phase 1a/EXP-001 已更新 P1-5 与 Stage 引用事实；Phase 1b/EXP-002 已更新控制面部署与 L1-04 故障域事实
 > 基线代码：`da827bcce911d25cd6a0852c6d1e91f26bcc676d`（tag：`csi-stability-savepoint-r4`）
 > 实验分支：`exp/csi-internal-refactor`
 > 用途：作为内部重构开始前的**行为等价契约与容量/并发底线**。Phase 1/2 的任何结构调整都必须逐项对照本清单；改变某条“当前事实”时必须在新实验记录中明确写出决策与迁移影响，不能把工程实现降级为玩具实现。
@@ -25,7 +25,7 @@
 | 节点挂载布局（standalone 历史） | `STANDALONE_HOST_MOUNT_BASE_DIR` 默认 `/var/lib/kubelet/plugins/curvine`；每 mountKey 一个 FUSE Pod；State ConfigMap 前缀 `curvine-standalone-state-` / key `state.json` / annotation `curvine.io/state-write-id` | 仅保持存量兼容，不新增 standalone 能力；embedded 重构不得破坏其编译/既有测试 | `pkg/csi/kubelet_paths.go`、`pkg/csi/node_standalone.go`、`pkg/csi/standalone_manager.go` |
 | FUSE 进程与 CLI | 默认 binary `/opt/curvine/curvine-fuse`，conf `/opt/curvine/curvine-cluster.toml`；argv 由 `BuildFuseExecArgs` 生成并确定性排序；`mnt-path` 拒绝为 PV/StorageClass 参数；`master-addrs/fs-path/path-type/curvine-path/author/volume-handle` 保留，`csi.storage.k8s.io/*` 等 denylist 不转发；静态 PV 额外执行 `validate-config` | 进程可执行路径、参数顺序与语义、passthrough 过滤、配置校验错误映射不变 | `pkg/csi/fuse_cli.go`、`pkg/csi/fuse_validate.go` |
 | 绑定挂载 | Publish 从源挂载 `<mntPath>/<CurvineSubPath(fsPath, curvinePath)>` 做 bind mount 到 kubelet target；只读请求 bind 后 remount ro，失败回滚；目录权限 `0750`；路径 containment 按 path 组件判断 | 源/目标路径公式、只读挂载语义、`/data` 与 `/database` 不误判父子、权限与回滚行为不变 | `pkg/csi/node.go:281`、`pkg/csi/utils.go` |
-| 控制面部署 | controller `replicas=1`、无 leader election；`MOUNT_MODE=embedded`；external-provisioner v1.6.0（`--timeout=300s`，`ExitOnConnectionLoss`）、attacher v4.5.0、liveness-probe v2.11.0；node DaemonSet 默认 `MOUNT_MODE=standalone`、registrar v2.5.1、liveness-probe v2.8.0 | 现有 sidecar 协作方式保持；不通过修改 CSI 进程消除 sidecar 断连退出；controller/node 角色初始化缺陷需显式决策（见 §5） | `deploy/deployment.yaml`、`deploy/daemonset.yaml` |
+| 控制面部署 | controller `replicas=1`、无 leader election；`MOUNT_MODE=embedded`；external-provisioner v5.0.1（`--timeout=300s`，`ExitOnConnectionLoss`）、liveness-probe v2.11.0；已移除无职责 csi-attacher（驱动仅 `CREATE_DELETE_VOLUME`）；node DaemonSet 默认 `MOUNT_MODE=standalone`、registrar v2.5.1、liveness-probe v2.8.0 | 现有 sidecar 协作方式保持；不通过修改 CSI 进程消除 sidecar 断连退出；L1-04 按 controller Pod 故障域验收（sidecar 按预期退出并恢复、无孤儿）；controller/node 角色初始化缺陷需显式决策（见 §5） | `deploy/deployment.yaml`、`deploy/daemonset.yaml` |
 | 后端交互 | 控制面通过 Curvine CLI（`fs ls`/`fs mkdir -p`/`fs rm -r` 等）操作目录；节点通过 FUSE 与 CLI `validate-config`；无新增后端协议 | CLI 调用语义、后端不可达/应用 EIO 的错误分类与重试边界保持；后端暂态故障不得直接判 stale 或触发破坏性清理 | `pkg/csi/controller.go`、`pkg/csi/fuse_validate.go`、`pkg/csi/fuse_manager.go` |
 
 ### 1.1 固定 golden 向量
@@ -214,7 +214,7 @@ Go benchmark 基线（同一 fake clientset，`-benchtime=100x`）：
 | 未实现 RPC 与 gRPC 健壮性 | 12 个 RPC `Unimplemented`；interceptor 只有日志，无 panic recover、无并发限制 | Phase 2 增加 panic 恢复等不改变正常语义的保护 |
 | `GetAllMounts` 浅拷贝 | 外层 slice 与 `MountInfo` 复制，但 `Volumes` 底层切片共享 | 如调用方依赖隔离需在重构中修正并保持测试 |
 | 容量边界 | 单 Secret 1MiB；无分片/前置上限检查；10k 独立挂载约 2.75MB（262.36% 超限）已无法写入 | 重构不得扩大单条状态大小或降低有效容量；保持 schema 兼容；若需更大规模另行设计并单独立项 |
-| P1-4 sidecar 连带重启 | provisioner v1.6.0/v5.0.1 均 `ExitOnConnectionLoss`，主容器重启会连带 sidecar；controller replicas=1 无 HA | EXP-002 处理版本对齐与部署/验收口径，不修改 CSI 进程规避 |
+| P1-4 sidecar 连带重启 | provisioner v1.6.0/v5.0.1 均 `ExitOnConnectionLoss`，主容器重启会连带 sidecar；controller replicas=1 无 HA | EXP-002 已完成：升级 v5.0.1、移除 attacher、L1-04 改为故障域新口径；controller HA 按 G-5 暂缓，不修改 CSI 进程规避 |
 | Publish 路径校验顺序 | `CurvineSubPath` containment 检查在 `MountReady`/嵌套 Stage 之后；嵌套 Stage 会先拒绝越界路径，但当天生 MountReady 已就绪时仍会先做探针再拒绝 | 保持错误码 `InvalidArgument`；重构时要避免任何路径校验前产生挂载/绑定副作用 |
 | 其他运维项 | DeleteVolume 全量 List PV；HealthChecker 30s 只查存活；probe 超时 goroutine 残留；`GetPluginCapabilities` 等 | 属 Phase 2/3 优化与修复范围；需以本清单基线与新增测试对照 |
 
