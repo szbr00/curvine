@@ -174,31 +174,16 @@ func (fm *FuseManager) StartFuseProcess(ctx context.Context, mntPath, clusterID,
 	if spawn == nil {
 		spawn = fm.launchFuseProcess
 	}
-	proc, err = spawn(ctx, fuseSpawnRequest{
+	proc, err = fm.supervisor().Start(ctx, fuseSpawnRequest{
 		MntPath:     mntPath,
 		ClusterID:   clusterID,
 		MasterAddrs: masterAddrs,
 		FSPath:      fsPath,
 		MountKey:    key,
 		FuseParams:  fuseParams,
-	})
+	}, spawn)
 	if err != nil {
 		return err
-	}
-	if proc.MntPath == "" {
-		proc.MntPath = mntPath
-	}
-	if proc.ClusterID == "" {
-		proc.ClusterID = clusterID
-	}
-	if proc.MasterAddrs == "" {
-		proc.MasterAddrs = masterAddrs
-	}
-	if proc.FSPath == "" {
-		proc.FSPath = fsPath
-	}
-	if proc.StartedAt.IsZero() {
-		proc.StartedAt = time.Now()
 	}
 	fm.mutex.Lock()
 	fm.processes[key] = proc
@@ -402,9 +387,8 @@ func (fm *FuseManager) StopFuseProcess(mntPath, clusterID string) error {
 	}
 
 	if exists {
-		fm.killProcess(proc)
-		if proc.adopted {
-			reapAdoptedProcess(proc)
+		if err := fm.supervisor().Stop(proc); err != nil {
+			klog.Warningf("Failed to stop FUSE process %d: %v", proc.PID, err)
 		}
 		fm.mutex.Lock()
 		if current, ok := fm.processes[key]; ok && current == proc {
@@ -446,47 +430,22 @@ func (fm *FuseManager) GetFuseProcess(mntPath, clusterID string) (*FuseProcess, 
 }
 
 func (fm *FuseManager) processAlive(proc *FuseProcess) bool {
-	if proc == nil || proc.PID <= 0 {
-		return false
-	}
-	if fm.processAliveFn != nil {
-		return fm.processAliveFn(proc.PID)
-	}
-	if !isProcessRunning(proc.PID) {
-		return false
-	}
-	state, startTime, err := procStat(proc.PID)
-	if err != nil || state == "Z" || state == "X" || state == "x" {
-		return false
-	}
-	if proc.StartTime != "" && startTime != proc.StartTime {
-		return false
-	}
-	return true
+	return fm.supervisor().Alive(proc)
 }
 
 func (fm *FuseManager) discoverFuseProcesses(mntPath string) []fuseProcInfo {
-	if fm.listFuseProcsFn != nil {
-		return fm.listFuseProcsFn(mntPath)
-	}
-	return listFuseProcesses(mntPath)
+	return fm.supervisor().Discover(mntPath)
 }
 
 func (fm *FuseManager) killPID(pid int) error {
-	if pid <= 0 {
-		return nil
-	}
-	if fm.killPIDFn != nil {
-		return fm.killPIDFn(pid)
-	}
-	return syscall.Kill(pid, syscall.SIGKILL)
+	return fm.supervisor().Kill(pid)
 }
 
 func (fm *FuseManager) killProcess(proc *FuseProcess) {
 	if proc == nil {
 		return
 	}
-	if err := fm.killPID(proc.PID); err != nil && !errors.Is(err, syscall.ESRCH) {
+	if err := fm.supervisor().Stop(proc); err != nil {
 		klog.Warningf("Failed to kill FUSE process %d: %v", proc.PID, err)
 	}
 }
@@ -513,27 +472,9 @@ func (fm *FuseManager) reconcile(key, mntPath, clusterID string, fallback *FuseP
 	}
 
 	matches := fm.discoverFuseProcesses(mntPath)
-	if len(matches) == 0 {
+	adopted, ok := fm.supervisor().Adopt(mntPath, clusterID, old, matches)
+	if !ok {
 		return nil, false
-	}
-	if len(matches) > 1 {
-		klog.Warningf("Multiple FUSE processes serve %s (%+v), adopting PID %d", mntPath, matches, matches[0].PID)
-	}
-	info := matches[0]
-	adopted := &FuseProcess{
-		MntPath:   mntPath,
-		ClusterID: clusterID,
-		PID:       info.PID,
-		StartTime: info.StartTime,
-		StartedAt: time.Now(),
-		adopted:   true,
-	}
-	if old != nil {
-		if old.ClusterID != "" {
-			adopted.ClusterID = old.ClusterID
-		}
-		adopted.MasterAddrs = old.MasterAddrs
-		adopted.FSPath = old.FSPath
 	}
 	fm.mutex.Lock()
 	fm.processes[key] = adopted
@@ -952,15 +893,17 @@ func listFuseProcesses(mntPath string) []fuseProcInfo {
 		if err != nil || pid <= 0 {
 			continue
 		}
-		raw, err := os.ReadFile(filepath.Join("/proc", entry.Name(), "cmdline"))
-		if err != nil || len(raw) == 0 {
+		args, err := procCmdline(pid)
+		if err != nil {
 			continue
 		}
-		args := strings.Split(strings.TrimSuffix(string(raw), "\x00"), "\x00")
 		if !cmdlineServesMount(args, mntPath) {
 			continue
 		}
-		startTime, _ := procStartTime(pid)
+		state, startTime, err := procStat(pid)
+		if err != nil || state == "Z" || state == "X" || state == "x" {
+			continue
+		}
 		procs = append(procs, fuseProcInfo{PID: pid, StartTime: startTime})
 	}
 	sort.Slice(procs, func(i, j int) bool { return procs[i].PID < procs[j].PID })
