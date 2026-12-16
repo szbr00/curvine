@@ -7,7 +7,7 @@
 | 阶段 | 实验 | 重点 | 风险 | 状态 |
 | --- | --- | --- | --- | --- |
 | Phase 0 | EXP-000 | 冻结 r4 基线、保存点、文档与报告归档 | 无代码改动 | 已建立 |
-| Phase 1a | EXP-001 | P1-5 静态 PV 清理与不透明卷查找 | 低 | 待执行 |
+| Phase 1a | EXP-001 | P1-5 静态 PV 清理与不透明卷查找 | 低 | 已完成（EXP-001，tag `exp-csi-refactor-phase1a`） |
 | Phase 1b | EXP-002 | P1-4 sidecar 版本对齐与 L1-04 验收口径 | 低-中 | 待执行 |
 | Phase 2 | EXP-003 | 低风险核心重构：精确身份、per-mount 串行化、FuseSupervisor、清理错误语义、controller/node 懒初始化 | 中 | 待执行（需 G-1、G-3、G-5） |
 | Phase 3 | EXP-004 | 保守 Reconciler/GC 与状态快照校验（Secret 仍为同步权威） | 中-高 | 待执行（需 Phase 2 通过） |
@@ -25,7 +25,7 @@
 
 补充基线：契约清单见 [contract-inventory.md](./contract-inventory.md)；embedded 特征化测试位于 `pkg/csi/embedded_contract_test.go`，容量/并发基线位于 `pkg/csi/embedded_baseline_test.go`。
 
-## Phase 1a：P1-5 静态 PV 清理与精确查找（EXP-001）
+## Phase 1a：P1-5 静态 PV 清理与精确查找（EXP-001，已完成）
 
 ### 改动范围
 
@@ -47,6 +47,7 @@
 ### 回退点
 
 - 回退到 `csi-stability-savepoint-r4` 或上一阶段 tag；本阶段不涉及部署拓扑和持久化格式。
+- 验收记录：见 [EXP-001](./experiments/runs/EXP-001-p1-5-static-pv-cleanup/README.md)；镜像 `c67bcba7-r5`；单测、L0-06/L0-11、E4-04/E4-06 全部通过。
 
 ## Phase 1b：P1-4 sidecar 连带重启与故障域（EXP-002）
 

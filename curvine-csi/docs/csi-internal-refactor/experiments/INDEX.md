@@ -5,7 +5,7 @@
 | 实验编号 | 日期 | 阶段 | 基线 | 分支/commit | 镜像 | 结果 | 决策 | 记录 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | EXP-000 | 2026-12-16 | Phase 0 基线冻结 | - | `feature/csi-stability` / `da827bc` | `127.0.0.1:5000/curvine-test/runtime:c67bcba7-r4` | 基线建立完成 | 保留为基线 | [EXP-000-baseline-r4](./runs/EXP-000-baseline-r4/README.md) |
-| EXP-001 | 待执行 | Phase 1a P1-5 | EXP-000 | `exp/csi-internal-refactor` | 待构建 | - | - | - |
+| EXP-001 | 2026-12-16 | Phase 1a P1-5 | EXP-000 | `exp/csi-internal-refactor` / tag `exp-csi-refactor-phase1a` | `127.0.0.1:5000/curvine-test/runtime:c67bcba7-r5` | 通过（单测、L0-06/L0-11、E4-04/06） | 保留，进入 Phase 1b | [EXP-001-p1-5-static-pv-cleanup](./runs/EXP-001-p1-5-static-pv-cleanup/README.md) |
 | EXP-002 | 待执行 | Phase 1b P1-4 | EXP-000 / EXP-001 | `exp/csi-internal-refactor` | 待构建 | - | - | - |
 | EXP-003 | 待执行 | Phase 2 低风险核心重构 | 最近通过阶段 | `exp/csi-internal-refactor` | 待构建 | - | - | - |
 | EXP-004 | 待执行 | Phase 3 保守 Reconciler | 最近通过阶段 | `exp/csi-internal-refactor` | 待构建 | - | - | - |

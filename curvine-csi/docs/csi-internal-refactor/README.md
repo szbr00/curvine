@@ -1,6 +1,6 @@
 # curvine-csi 内部重构实验方案
 
-> 状态：实验性探索，尚未进入实现阶段
+> 状态：实验进行中（Phase 1a/EXP-001 已通过，Phase 1b 待执行）
 > 初始保存点：`da827bcce911d25cd6a0852c6d1e91f26bcc676d`（tag：`csi-stability-savepoint-r4`）
 > 基线分支：`feature/csi-stability`（保持指向保存点，不随实验推进）
 > 实验分支：`exp/csi-internal-refactor`（按阶段小步提交，可随时回退）
@@ -36,14 +36,16 @@
 | [experiments/README.md](./experiments/README.md) | 实验报告留存规范、目录约定、对照指标与执行流程 |
 | [experiments/INDEX.md](./experiments/INDEX.md) | 实验总索引，按时间追溯每次实验与结论 |
 | [experiments/runs/EXP-000-baseline-r4/](./experiments/runs/EXP-000-baseline-r4/README.md) | 重构前 r4 基线快照与原始报告 |
+| [experiments/runs/EXP-001-p1-5-static-pv-cleanup/](./experiments/runs/EXP-001-p1-5-static-pv-cleanup/README.md) | Phase 1a：P1-5 静态 PV 清理、Stage 引用与精确查找 |
 
 ## 4. 当前基线事实
 
 - 已修复并回归通过：P0-1、P0-3、P1-1、P1-2、P1-3，P0-2 随 P1-1 修复并在强化 L2-12 复跑通过；P2-2 部分修复。
-- 恢复契约 B1 已定标；embedding 主线下 E4-00～E4-08 全量回归通过，镜像为 `127.0.0.1:5000/curvine-test/runtime:c67bcba7-r4`。
-- 尚未修复、作为重构前置项处理：
-  - **P1-4**：重启 `csi-plugin` 主容器时，external-provisioner sidecar 因 `Lost connection to unix:///csi/csi.sock` 退出并连带重启。v1.6.0 与 v5.0.1 均硬编码 `connection.ExitOnConnectionLoss()`，升级版本不会消除该行为，需要调整验收口径与故障域设计。
-  - **P1-5**：静态 PV 的非结构化 `volumeHandle` 在 `NodeUnstageVolume` 中先于精确查找被解析失败提前返回，导致跳过清理并残留 FUSE/状态；节点重启后还可能残留 `ref-count=0` 条目。
+- 恢复契约 B1 已定标；基线 EXP-000（镜像 `127.0.0.1:5000/curvine-test/runtime:c67bcba7-r4`）下 embedded 主线 E4-00～E4-08 全量回归通过。
+- 已修复并通过 Phase 1a（EXP-001，镜像 `c67bcba7-r5`）：P1-5 静态 PV 清理、Stage-only 引用的 Stage→Unstage 登记与共享引用精确查找；单测、L0-06/L0-11、E4-04/E4-06 通过。
+- 尚未修复、作为后续阶段处理：
+  - **P1-4**：重启 `csi-plugin` 主容器时，external-provisioner sidecar 因 `Lost connection to unix:///csi/csi.sock` 退出并连带重启。v1.6.0 与 v5.0.1 均硬编码 `connection.ExitOnConnectionLoss()`，升级版本不会消除该行为，需要调整验收口径与故障域设计（Phase 1b/EXP-002）。
+  - Phase 2 范围内仍保留：清理错误语义（Unstage 清理失败只记 warning）、引用边界与 Unpublish 语义、角色隔离、状态锁覆盖 I/O 等，详见 [contract-inventory.md](./contract-inventory.md) §5。
 
 ## 5. 重构摘要
 

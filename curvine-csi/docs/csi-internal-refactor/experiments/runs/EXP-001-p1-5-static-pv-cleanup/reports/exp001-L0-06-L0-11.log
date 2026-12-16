@@ -1,0 +1,12 @@
+run_id=20261216-174503 base_fs=/csi-stability/20261216-174503 snapshots=/home/myles/桌面/project/curvine-csi/env/reports/snapshots/20261216-174503
+[L0-06] 静态卷挂载与路径校验 ...
+[L0-06] PASS (15.2s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261216-174503.md
+[L0-11] 状态载体基线一致性 ...
+[L0-11] PASS (26.4s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261216-174503.md
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261216-174503.md
+
+=== SUMMARY ===
+L0-06: PASS
+L0-11: PASS

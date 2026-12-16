@@ -1,12 +1,13 @@
 # embedded 模式上下游契约、能力、容量与并发清单
 
-> 状态：Phase 0 契约冻结（2026-12-16）
+> 状态：Phase 0 契约冻结（2026-12-16）；Phase 1a/EXP-001 已更新 P1-5 与 Stage 引用事实
 > 基线代码：`da827bcce911d25cd6a0852c6d1e91f26bcc676d`（tag：`csi-stability-savepoint-r4`）
 > 实验分支：`exp/csi-internal-refactor`
 > 用途：作为内部重构开始前的**行为等价契约与容量/并发底线**。Phase 1/2 的任何结构调整都必须逐项对照本清单；改变某条“当前事实”时必须在新实验记录中明确写出决策与迁移影响，不能把工程实现降级为玩具实现。
 >
 > 配套测试：
-> - `pkg/csi/embedded_contract_test.go`：接口面、身份与路径 golden、Secret schema golden、请求校验矩阵、P1-5 与 Stage-only 引用特征化。
+> - `pkg/csi/embedded_contract_test.go`：接口面、身份与路径 golden、Secret schema golden、请求校验矩阵、P1-5 静态 PV 清理与 Stage 引用新契约。
+> - `pkg/csi/static_pv_cleanup_test.go`：EXP-001 专项测试（Stage-only、未登记静态 handle、共享 Stage/Published 引用、重启后状态回收、Secret 兼容）。
 > - `pkg/csi/embedded_baseline_test.go`：Secret 容量测量、内存基准、FUSE 启动并发、状态锁跨 API I/O 特征化。
 
 ## 1. 上游与下游固定边界
@@ -47,7 +48,8 @@
 {"mounts":[{"mnt-path":"/mnt/curvine","fs-path":"/data","master-addrs":"m1:8995","cluster-id":"72b342c5","fuse-pid":42,"ref-count":2,"volumes":["vol-a","vol-b"]}]}
 ```
 
-- 字段：`mnt-path`、`fs-path`、`master-addrs`、`cluster-id`、`fuse-pid`、`ref-count`、`volumes`。
+- 字段：`mnt-path`、`fs-path`、`master-addrs`、`cluster-id`、`fuse-pid`、`ref-count`、`volumes`；EXP-001 新增可选 `staged-volumes`（`omitempty`），仅承载尚未 Publish 的 Stage→Unstage 内部引用，`ref-count`/`volumes` 仍只表示已发布引用。无 Stage 引用时字段不输出，上例 golden 不变。
+- 兼容性：旧版本读取 `staged-volumes` 时忽略未知字段；Publish 将对应引用提升到 `volumes` 并移除 `staged-volumes` 条目，避免重复计数与容量膨胀。
 - 内存 map key：`mnt-path@cluster-id`。
 - 每次变更调用 `saveToSecret` 全量写回；`GetMount`/`FindMountForVolume` 返回深拷贝（含 `volumes` 切片复制）；`GetAllMounts` 只复制 `MountInfo` 本身，`Volumes` 仍共享底层切片。
 
@@ -73,10 +75,10 @@
 
 | RPC | 当前状态与关键语义 |
 | --- | --- |
-| `NodeStageVolume` | 校验 volumeID、`mnt-path` 禁用参数、`master-addrs` 必须、`fs-path`/`curvine-path` 绝对路径与 containment；静态 PV 先 `validate-config`；生成挂载键与 mnt-path；调 `StartFuseProcess`；创建 staging 目录；**当前不在 Stage 登记 volume 引用** |
-| `NodeUnstageVolume` | 缺 volumeID 返回 `InvalidArgument`；**当前先 `ParseVolumeHandle`，解析失败（静态 PV）立即成功返回，跳过查找与清理**；否则按精确 volumeID 查找，未命中按 clusterID+fsPath 唯一 fallback；`RemoveVolume`，`RefCount==0` 时 `StopFuseProcess`；清理失败目前只记录 warning 仍返回成功 |
+| `NodeStageVolume` | 校验 volumeID、`mnt-path` 禁用参数、`master-addrs` 必须、`fs-path`/`curvine-path` 绝对路径与 containment；静态 PV 先 `validate-config`；生成挂载键与 mnt-path；调 `StartFuseProcess`；登记内部 Stage 引用（`AddStageVolume`→`staged-volumes`，持久化失败返回 `Unavailable`）；创建 staging 目录 |
+| `NodeUnstageVolume` | 缺 volumeID 返回 `InvalidArgument`；先按原始 volumeID 精确查找（`volumes` 与 `staged-volumes`）；未命中才 `ParseVolumeHandle` fallback：解析失败或未登记即幂等成功且不触碰其他挂载，按 clusterID+fsPath 唯一匹配则选中、多个匹配跳过；`RemoveVolume` 同时释放 Stage/Published 引用；`RefCount==0 && len(StageVolumes)==0` 时 `StopFuseProcess`（节点重启后进程表缺失仍卸载并 `RemoveMount`）；`RemoveVolume`/`StopFuseProcess` 清理失败目前仍只记录 warning 返回成功（Phase 2 处理） |
 | `NodePublishVolume` | 校验 volumeID/target/capability/access mode/禁用参数/必要 context/绝对路径；**containment 检查位于 `MountReady` 与可能的嵌套 stage 之后**（嵌套 Stage 自身会在启动 FUSE 前拒绝越界路径）；`MountReady` 不就绪时内部调 `NodeStageVolume` 再验证；stat 子路径缺失时尝试 `MkdirAll`；bind mount（只读时 remount ro，失败回滚）；成功后 `AddVolume` 登记引用，失败 lazyUnmount 并返回 `Unavailable` |
-| `NodeUnpublishVolume` | 校验 volumeID/target；按 mountinfo 判断是否挂载并 lazyUnmount；错误返回 `Internal`；**不释放 volume 引用**（引用登记实际发生在 Publish，而注释称归 Stage，属现有不一致） |
+| `NodeUnpublishVolume` | 校验 volumeID/target；按 mountinfo 判断是否挂载并 lazyUnmount；错误返回 `Internal`；不释放引用（Stage 引用在 Stage 登记、Publish 提升，两类引用均由 `NodeUnstageVolume` 释放；Unpublish 不释放语义保留到 Phase 2 明确） |
 | `NodeGetCapabilities` | 仅 `STAGE_UNSTAGE_VOLUME` |
 | `NodeGetInfo` | 仅返回 `NodeId`，不声明 `MaxVolumesPerNode` 与拓扑 |
 | `NodeGetVolumeStats` / `NodeExpandVolume` | `Unimplemented` |
@@ -193,10 +195,8 @@ Go benchmark 基线（同一 fake clientset，`-benchtime=100x`）：
 
 ### 4.4 全量测试环境说明
 
-- 新增测试与 embedded 相关测试在普通用户下可直接运行并通过。
-- `go test ./pkg/csi -count=1` 在本机普通用户下会因 standalone 用例访问默认 `/var/lib/kubelet/plugins` 收到 `permission denied` 而失败（环境权限问题，不是本次改动回归）。
-- 设置临时可写路径后全量通过：
-  `STANDALONE_HOST_MOUNT_BASE_DIR="$PWD/.test-standalone-base" go test ./pkg/csi -count=1`（测试后已清理临时目录）。
+- `pkg/csi/testmain_test.go` 在 `TestMain` 中将 standalone 测试挂载根隔离到临时目录并在结束时清理，相关测试内 `t.Setenv` 仍可覆盖恢复。
+- 普通用户在未设置 `STANDALONE_HOST_MOUNT_BASE_DIR` 时直接运行 `go test ./pkg/csi -count=1` 全量通过，无目录权限依赖与残留；EXP-001 实测 `8.470s`（日志见 [EXP-001 reports](./experiments/runs/EXP-001-p1-5-static-pv-cleanup/reports/go-test-pkg-csi-exp001.log)）。
 
 ## 5. 已知缺陷、风险与显式决策项
 
@@ -204,8 +204,8 @@ Go benchmark 基线（同一 fake clientset，`-benchtime=100x`）：
 
 | 编号/主题 | 当前现状 | 影响与处理方向 |
 | --- | --- | --- |
-| P1-5 静态 PV 清理 | `NodeUnstageVolume` 先解析 handle，失败直接成功返回，跳过精确查找/清理 | Phase 1a/EXP-001 修复；新增特征测试 `TestEmbeddedStaticPVUnstageSkipsCleanupCharacterization` 会在修复时同步更新 |
-| Stage 引用登记 | Stage 启动 FUSE 后只写 `FusePID`/空 `Volumes`/`RefCount=0`；Publish 才 `AddVolume`；Unpublish 不释放引用；Unstage 注释称引用归 Stage 与实际不符 | Phase 1a/Phase 2 明确引用边界：至少保证 Stage 成功到 Unstage 前可定位并在 Secret 投影兼容；特征测试 `TestEmbeddedStageDoesNotRegisterVolumeReferenceCharacterization` 固定现状 |
+| P1-5 静态 PV 清理 | 已修复（EXP-001）：未命中精确引用后解析失败才走幂等成功；已登记静态 PV（含非结构化 handle）与 Stage-only 引用可精确清理，重启后状态回收 | 由 `TestEmbeddedStaticPVUnstageCleansRegisteredMount`、`TestEmbeddedStageRegistersStageReferenceWithoutChangingPublishedFields` 及 `pkg/csi/static_pv_cleanup_test.go` 锁定；L0-06/L0-11 已提升为硬断言 |
+| Stage 引用登记 | 已按 Phase 1a 修复：Stage 写可选 `staged-volumes` 内部引用，对外 `RefCount=0`/`volumes=[]` 不变；Publish 提升到 `volumes` 并移除内部条目，不重复计数；Unstage 同时释放两类引用 | 由 `TestEmbeddedStageRegistersStageReferenceWithoutChangingPublishedFields`、`TestUnstageSharedMountPreservesStageAndPublishedReferences`、`TestPublishPromotesStagedReferenceWithoutRefCountDrift` 与 Secret golden/兼容测试锁定；Unpublish 引用语义仍留待 Phase 2 明确 |
 | 清理错误语义 | `Unstage` 的 `RemoveVolume`/`StopFuseProcess` 失败只 warning 仍返回成功；Publish 失败路径有回滚但错误映射需保持 | Phase 2 必须返回可重试错误且幂等只用于目标状态已达成 |
 | 角色隔离 | `NewDriver` 按 `MOUNT_MODE` 无条件创建 node server；controller Deployment 配置 `MOUNT_MODE=embedded`，启动会 `NewMountState` + `InvalidateFusePIDs` 写节点 Secret（指向 controller 所在节点名） | `design.md` 5.7 要求 controller 路径懒初始化、不得触碰节点状态/挂载；Phase 2 落实并补测试 |
 | 状态持久化锁与冲突 | `saveToSecret` 持 `MountState.mutex` 跨 K8s Get+Update（5s timeout）；`UpdateSecretData` 无 409 重试；`NewMountState` 加载失败 warning 后以空状态启动 | Phase 2 不允许锁长期覆盖网络 I/O，保留 Secret 同步权威；加载失败策略需显式化，避免空状态覆盖远端 |
