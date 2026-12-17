@@ -36,6 +36,12 @@ const (
 	fuseProbeTimeout             = 2 * time.Second
 	fuseLaunchVerifyTimeout      = 5 * time.Second
 	fuseLaunchVerifyPollInterval = 50 * time.Millisecond
+
+	// EnvHealthCheckInterval overrides the FUSE health check interval. Values
+	// below minHealthCheckInterval fall back to the conservative default.
+	EnvHealthCheckInterval     = "HEALTH_CHECK_INTERVAL"
+	defaultHealthCheckInterval = 30 * time.Second
+	minHealthCheckInterval     = time.Second
 )
 
 var errFuseProbeTimeout = errors.New("FUSE mount root probe timed out")
@@ -74,6 +80,17 @@ type FuseManager struct {
 	verifyMountPointFn       func(mntPath string) error
 	launchVerifyTimeout      time.Duration
 	launchVerifyPollInterval time.Duration
+
+	// Bounded mount-root probing: one in-flight stat per mount path.
+	probeMu         sync.Mutex
+	probeInFlight   map[string]*fuseMountProbe
+	probeTimeout    time.Duration
+	statMountRootFn func(mntPath string) error
+}
+
+type fuseMountProbe struct {
+	done chan struct{}
+	err  error
 }
 
 type fuseProcInfo struct {
@@ -641,32 +658,69 @@ func (fm *FuseManager) mountReadyForReuse(mntPath string) (bool, error) {
 		return false, nil
 	}
 
-	probe := fm.probeMountRootFn
-	if probe == nil {
-		probe = probeFuseMountRoot
+	var probeErr error
+	if fm.probeMountRootFn != nil {
+		probeErr = fm.probeMountRootFn(mntPath)
+	} else {
+		probeErr = fm.probeFuseMountRoot(mntPath)
 	}
-	if err := probe(mntPath); err != nil {
-		if isDeadFuseProbeError(err) {
-			klog.Warningf("FUSE mount %s is attached but its connection is dead: %v", mntPath, err)
+	if probeErr != nil {
+		if isDeadFuseProbeError(probeErr) {
+			klog.Warningf("FUSE mount %s is attached but its connection is dead: %v", mntPath, probeErr)
 			return false, nil
 		}
 		// EIO/timeout can come from an unavailable Curvine backend while the
 		// FUSE daemon and connection are healthy. Do not restage in that case.
-		klog.Warningf("FUSE mount %s probe failed with %v; keeping mount while backend may be degraded", mntPath, err)
+		klog.Warningf("FUSE mount %s probe failed with %v; keeping mount while backend may be degraded", mntPath, probeErr)
 	}
 	return true, nil
 }
 
-func probeFuseMountRoot(mntPath string) error {
-	done := make(chan error, 1)
-	go func() {
-		_, err := os.Stat(mntPath)
-		done <- err
-	}()
+// probeFuseMountRoot bounds hanging stat syscalls to one goroutine per mount
+// path. Callers that time out share the in-flight probe and never stack more
+// goroutines on the same stuck mount; the entry clears once stat returns.
+func (fm *FuseManager) probeFuseMountRoot(mntPath string) error {
+	timeout := fm.probeTimeout
+	if timeout <= 0 {
+		timeout = fuseProbeTimeout
+	}
+	stat := fm.statMountRootFn
+	if stat == nil {
+		stat = func(path string) error {
+			_, err := os.Stat(path)
+			return err
+		}
+	}
+
+	fm.probeMu.Lock()
+	if fm.probeInFlight == nil {
+		fm.probeInFlight = make(map[string]*fuseMountProbe)
+	}
+	probe, ok := fm.probeInFlight[mntPath]
+	if !ok {
+		probe = &fuseMountProbe{done: make(chan struct{})}
+		fm.probeInFlight[mntPath] = probe
+		fm.probeMu.Unlock()
+		go func() {
+			err := stat(mntPath)
+			fm.probeMu.Lock()
+			probe.err = err
+			if fm.probeInFlight[mntPath] == probe {
+				delete(fm.probeInFlight, mntPath)
+			}
+			fm.probeMu.Unlock()
+			close(probe.done)
+		}()
+	} else {
+		fm.probeMu.Unlock()
+	}
+
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
 	select {
-	case err := <-done:
-		return err
-	case <-time.After(fuseProbeTimeout):
+	case <-probe.done:
+		return probe.err
+	case <-timer.C:
 		return errFuseProbeTimeout
 	}
 }
@@ -1166,7 +1220,23 @@ func (fm *FuseManager) StopBackground() {
 	}
 }
 
-// HealthChecker periodically checks FUSE process health
+// ResolveHealthCheckInterval returns the configured health check interval.
+// Invalid values fall back to the conservative default.
+func ResolveHealthCheckInterval() time.Duration {
+	raw := strings.TrimSpace(os.Getenv(EnvHealthCheckInterval))
+	if raw == "" {
+		return defaultHealthCheckInterval
+	}
+	interval, err := time.ParseDuration(raw)
+	if err != nil || interval < minHealthCheckInterval {
+		klog.Errorf("%s must be a duration >= %s, got %q: using %s",
+			EnvHealthCheckInterval, minHealthCheckInterval, raw, defaultHealthCheckInterval)
+		return defaultHealthCheckInterval
+	}
+	return interval
+}
+
+// HealthChecker periodically checks FUSE process and mount health
 type HealthChecker struct {
 	fm            *FuseManager
 	checkInterval time.Duration
@@ -1182,7 +1252,7 @@ type HealthChecker struct {
 func NewHealthChecker(fm *FuseManager) *HealthChecker {
 	return &HealthChecker{
 		fm:            fm,
-		checkInterval: 30 * time.Second,
+		checkInterval: ResolveHealthCheckInterval(),
 		stopCh:        make(chan struct{}),
 		doneCh:        make(chan struct{}),
 	}
@@ -1199,7 +1269,11 @@ func (hc *HealthChecker) Start() {
 		return
 	}
 	defer close(hc.doneCh)
-	ticker := time.NewTicker(hc.checkInterval)
+	interval := hc.checkInterval
+	if interval <= 0 {
+		interval = defaultHealthCheckInterval
+	}
+	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 
 	for {
@@ -1234,11 +1308,69 @@ func (hc *HealthChecker) checkHealth() {
 	hc.fm.mutex.RUnlock()
 
 	for _, proc := range processes {
-		if hc.fm.processAlive(proc) {
+		key := getProcessKey(proc.MntPath, proc.ClusterID)
+		if !hc.fm.processAlive(proc) {
+			klog.Warningf("FUSE process for %s@%s (PID: %d) is not running, reconciling",
+				proc.MntPath, proc.ClusterID, proc.PID)
+			hc.fm.handleProcessExit(key, proc)
 			continue
 		}
-		klog.Warningf("FUSE process for %s@%s (PID: %d) is not running, reconciling",
-			proc.MntPath, proc.ClusterID, proc.PID)
-		hc.fm.handleProcessExit(getProcessKey(proc.MntPath, proc.ClusterID), proc)
+		healthy, err := hc.fm.mountReadyForReuse(proc.MntPath)
+		if err != nil {
+			klog.Warningf("Health check cannot inspect mount for %s (PID: %d): %v; keeping process",
+				key, proc.PID, err)
+			continue
+		}
+		if healthy {
+			continue
+		}
+		klog.Warningf("FUSE process for %s (PID: %d) is alive but its mount is unusable, recovering",
+			key, proc.PID)
+		hc.fm.recoverUnusableMount(key, proc)
 	}
+}
+
+// recoverUnusableMount stops a live daemon whose mount was proven detached or
+// disconnected and clears its persisted PID, preserving volume references so
+// the next stage/publish restages the mount. Backend EIO/timeout are not
+// treated as unusable by mountReadyForReuse.
+func (fm *FuseManager) recoverUnusableMount(key string, proc *FuseProcess) {
+	if proc == nil {
+		return
+	}
+	unlockKey, lockErr := fm.lifecycle.acquire(context.Background(), getMountLifecycleKey(proc.MntPath))
+	if lockErr != nil {
+		return
+	}
+	defer unlockKey()
+
+	fm.mutex.Lock()
+	current, ok := fm.processes[key]
+	if !ok || current != proc || current.exiting {
+		fm.mutex.Unlock()
+		return
+	}
+	current.exiting = true
+	fm.mutex.Unlock()
+
+	if err := fm.supervisor().Stop(proc); err != nil {
+		klog.Warningf("Health check failed to stop unusable FUSE process %d for %s: %v", proc.PID, key, err)
+		fm.mutex.Lock()
+		if cur, ok := fm.processes[key]; ok && cur == proc {
+			cur.exiting = false
+		}
+		fm.mutex.Unlock()
+		return
+	}
+
+	fm.mutex.Lock()
+	if cur, ok := fm.processes[key]; ok && cur == proc {
+		delete(fm.processes, key)
+	}
+	fm.mutex.Unlock()
+
+	if err := fm.updateStatePID(proc.MntPath, proc.ClusterID, 0); err != nil {
+		klog.Warningf("Health check failed to clear persisted PID for %s: %v", key, err)
+	}
+	klog.Warningf("Health check stopped FUSE process %d for %s after mount became unusable", proc.PID, key)
 }

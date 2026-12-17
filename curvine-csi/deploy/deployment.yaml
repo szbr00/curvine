@@ -67,9 +67,15 @@ spec:
             - --csi-address=$(ADDRESS)
             - --timeout=300s
             - --v=5
+            - --leader-election=true
+            - --leader-election-namespace=$(NAMESPACE)
           env:
             - name: ADDRESS
               value: /csi/csi.sock
+            - name: NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
           image: registry.k8s.io/sig-storage/csi-provisioner:v5.0.1
           name: csi-provisioner
           volumeMounts:
