@@ -1,6 +1,6 @@
 # curvine-csi 内部重构实验方案
 
-> 状态：Phase 0、Phase 1a/EXP-001、Phase 1b/EXP-002 与 Phase 2/EXP-003 已通过；下一阶段 Phase 3/EXP-004 待执行
+> 状态：Phase 0、Phase 1a/EXP-001、Phase 1b/EXP-002、Phase 2/EXP-003 与 Phase 3/EXP-004 已通过；Phase 4/EXP-005 为有条件探索
 > 初始保存点：`da827bcce911d25cd6a0852c6d1e91f26bcc676d`（tag：`csi-stability-savepoint-r4`）
 > 基线分支：`feature/csi-stability`（保持指向保存点，不随实验推进）
 > 实验分支：`exp/csi-internal-refactor`（按阶段小步提交，可随时回退）
@@ -39,6 +39,7 @@
 | [experiments/runs/EXP-001-p1-5-static-pv-cleanup/](./experiments/runs/EXP-001-p1-5-static-pv-cleanup/README.md) | Phase 1a：P1-5 静态 PV 清理、Stage 引用与精确查找 |
 | [experiments/runs/EXP-002-p1-4-sidecar-alignment-l1-04/](./experiments/runs/EXP-002-p1-4-sidecar-alignment-l1-04/README.md) | Phase 1b：P1-4 provisioner 版本对齐、attacher 清理与 L1-04 故障域口径 |
 | [experiments/runs/EXP-003-low-risk-core-refactor/](./experiments/runs/EXP-003-low-risk-core-refactor/README.md) | Phase 2：不透明查找、per-mount 串行化、FuseSupervisor、清理错误语义与懒初始化 |
+| [experiments/runs/EXP-004-conservative-reconciler/](./experiments/runs/EXP-004-conservative-reconciler/README.md) | Phase 3：保守 Reconciler、状态快照校验、Secret 409 重试、结构化清理日志与后台停止 |
 
 ## 4. 当前基线事实
 
@@ -47,9 +48,10 @@
 - 已修复并通过 Phase 1a（EXP-001，镜像 `c67bcba7-r5`）：P1-5 静态 PV 清理、Stage-only 引用的 Stage→Unstage 登记与共享引用精确查找；单测、L0-06/L0-11、E4-04/E4-06 通过。
 - 已完成 Phase 1b（EXP-002，镜像 `c67bcba7-r5` + provisioner `v5.0.1`）：P1-4 仓库 `deploy/deployment.yaml` 与渲染脚本对齐 external-provisioner `v5.0.1`（本地镜像映射）；移除无职责的 `csi-attacher`；L1-04 验收改为 controller Pod 故障域口径（sidecar 随主容器断连按预期退出并恢复、服务收敛、存量卷读写与状态一致、清理无孤儿）；46 项 harness 单测与 L1-01～L1-04、L1-11 通过。
 - 已完成 Phase 2（EXP-003，镜像 `c67bcba7-r6`）：不透明 `volumeID` 查找接口、per-mount 生命周期串行化与跨 mount 并发、Secret 写入不阻塞状态读且失败回滚、FuseSupervisor 统一进程身份、清理失败返回可重试错误并保留所有权、unary interceptor panic 恢复、controller/node/PV 懒初始化；23 个新增单测与全量单测通过，L0/L1/L2-12/L3 子集/E4-00～E4-08 通过，内嵌基线容量字节不变，跨 mount 启动并发由 1 提升至 8，Secret 写期间状态读不再阻塞。
+- 已完成 Phase 3（EXP-004，镜像 `c67bcba7-r7`）：`NewMountState` fail-closed 与快照结构校验、Secret `UpdateSecretData` 409 重试、保守协调器（权威 Secret 快照对账、内存/Secret 不一致 skip_stale、30s 周期 + 2 轮稳定窗口、活跃锁 skip_busy、仅清理 staging 基目录下零引用挂载与无状态 runtime orphan、清理失败保留观察重试、结构化事件日志）、HealthChecker/FuseManager/nodeService 后台停止与 Driver.Stop 收尾；18 个新增单测与 `-race` 通过，L0/L1/L2-12/L3 子集/E4-00～E4-08 通过，补充 L2-01/L2-02 验证 Secret 丢失/陈旧读保守跳过与重建路径，回归后无残留；内嵌容量字节与并发指标未退化。
 - 尚未修复/后续阶段处理：
   - **P1-4 残余**：controller HA（多副本、leader election、PDB）未启用；当前单节点 k3s 环境与租约 RBAC 限制下按 G-5 暂缓，需多节点与租约权限后单独验证。sidecar 断连退出仍是既定行为，不在 CSI 进程内规避。
-  - **Phase 3/后续范围**：`NewMountState` 加载失败仍以空状态启动、Secret Update 无 409 重试、HealthChecker 仅 30s 存活检查、probe 超时 goroutine 残留、L0-12（P2-1 能力声明不一致）与 L3-15（P2-4 热重启日志缺失）按各自计划处理。`NodeUnpublishVolume` 明确保留“只卸载 bind target、引用由 Unstage 释放”的语义。
+  - **Phase 3 后残余**：`HealthChecker` 仍为 30s 周期且只查进程存活、probe 超时 goroutine 残留未修改；L0-12（P2-1 能力声明不一致）与 L3-15（P2-4 热重启日志缺失）保持已知基线；未执行多小时空载 soak 与集群级孤儿挂载注入 harness；`NodeUnpublishVolume` 明确保留“只卸载 bind target、引用由 Unstage 释放”的语义。Phase 4（EXP-005 异步投影/journal）需先通过 G-2/G-4 评审。
 
 ## 5. 重构摘要
 

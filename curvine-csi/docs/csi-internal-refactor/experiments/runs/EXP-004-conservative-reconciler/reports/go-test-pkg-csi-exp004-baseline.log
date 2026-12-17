@@ -1,0 +1,164 @@
+=== RUN   TestEmbeddedCapacityBaseline
+=== RUN   TestEmbeddedCapacityBaseline/per-mount-typical-100
+I1217 09:15:16.771399 4169899 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:15:16.771425 4169899 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:15:16.771451 4169899 k8s_client.go:169] Secret curvine/curvine-csi-mount-node-1 not found, creating it
+I1217 09:15:16.771489 4169899 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:15:16.771833 4169899 mount_state.go:81] Loaded 100 mount(s) from Secret
+    embedded_baseline_test.go:181: shape=per-mount-typical n=100 mounts=100 payload=27512 bytes (2.62% of 1MiB) save_fake=393.576µs load=339.692µs lookup_avg=722ns
+=== RUN   TestEmbeddedCapacityBaseline/per-mount-typical-1000
+I1217 09:15:16.774737 4169899 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:15:16.774815 4169899 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:15:16.774828 4169899 k8s_client.go:169] Secret curvine/curvine-csi-mount-node-1 not found, creating it
+I1217 09:15:16.775388 4169899 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:15:16.778565 4169899 mount_state.go:81] Loaded 1000 mount(s) from Secret
+    embedded_baseline_test.go:181: shape=per-mount-typical n=1000 mounts=1000 payload=275012 bytes (26.23% of 1MiB) save_fake=1.838186ms load=3.098069ms lookup_avg=11.67µs
+=== RUN   TestEmbeddedCapacityBaseline/per-mount-typical-5000
+I1217 09:15:16.794141 4169899 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:15:16.794726 4169899 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:15:16.794741 4169899 k8s_client.go:169] Secret curvine/curvine-csi-mount-node-1 not found, creating it
+I1217 09:15:16.797633 4169899 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:15:16.814533 4169899 mount_state.go:81] Loaded 5000 mount(s) from Secret
+    embedded_baseline_test.go:181: shape=per-mount-typical n=5000 mounts=5000 payload=1375012 bytes (131.13% of 1MiB) save_fake=8.872659ms load=16.593253ms lookup_avg=81.015µs
+=== RUN   TestEmbeddedCapacityBaseline/per-mount-typical-10000
+I1217 09:15:16.851977 4169899 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:15:16.853269 4169899 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:15:16.853310 4169899 k8s_client.go:169] Secret curvine/curvine-csi-mount-node-1 not found, creating it
+I1217 09:15:16.858076 4169899 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:15:16.891013 4169899 mount_state.go:81] Loaded 10000 mount(s) from Secret
+    embedded_baseline_test.go:181: shape=per-mount-typical n=10000 mounts=10000 payload=2751012 bytes (262.36% of 1MiB) save_fake=17.174751ms load=31.92237ms lookup_avg=152.886µs
+=== RUN   TestEmbeddedCapacityBaseline/per-mount-large-100
+I1217 09:15:16.907867 4169899 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:15:16.907876 4169899 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:15:16.907886 4169899 k8s_client.go:169] Secret curvine/curvine-csi-mount-node-1 not found, creating it
+I1217 09:15:16.907925 4169899 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:15:16.908270 4169899 mount_state.go:81] Loaded 100 mount(s) from Secret
+    embedded_baseline_test.go:181: shape=per-mount-large n=100 mounts=100 payload=36612 bytes (3.49% of 1MiB) save_fake=148.205µs load=339.988µs lookup_avg=719ns
+=== RUN   TestEmbeddedCapacityBaseline/per-mount-large-1000
+I1217 09:15:16.910607 4169899 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:15:16.910641 4169899 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:15:16.910648 4169899 k8s_client.go:169] Secret curvine/curvine-csi-mount-node-1 not found, creating it
+I1217 09:15:16.910795 4169899 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:15:16.914662 4169899 mount_state.go:81] Loaded 1000 mount(s) from Secret
+    embedded_baseline_test.go:181: shape=per-mount-large n=1000 mounts=1000 payload=366012 bytes (34.91% of 1MiB) save_fake=902.11µs load=3.843678ms lookup_avg=12.757µs
+=== RUN   TestEmbeddedCapacityBaseline/per-mount-large-5000
+I1217 09:15:16.931212 4169899 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:15:16.931854 4169899 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:15:16.931895 4169899 k8s_client.go:169] Secret curvine/curvine-csi-mount-node-1 not found, creating it
+I1217 09:15:16.935566 4169899 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:15:16.954341 4169899 mount_state.go:81] Loaded 5000 mount(s) from Secret
+    embedded_baseline_test.go:181: shape=per-mount-large n=5000 mounts=5000 payload=1830012 bytes (174.52% of 1MiB) save_fake=10.353514ms load=18.101365ms lookup_avg=113.861µs
+=== RUN   TestEmbeddedCapacityBaseline/per-mount-large-10000
+I1217 09:15:17.009254 4169899 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:15:17.010569 4169899 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:15:17.010624 4169899 k8s_client.go:169] Secret curvine/curvine-csi-mount-node-1 not found, creating it
+I1217 09:15:17.015595 4169899 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:15:17.059326 4169899 mount_state.go:81] Loaded 10000 mount(s) from Secret
+    embedded_baseline_test.go:181: shape=per-mount-large n=10000 mounts=10000 payload=3661012 bytes (349.14% of 1MiB) save_fake=23.951781ms load=41.916664ms lookup_avg=160.86µs
+=== RUN   TestEmbeddedCapacityBaseline/shared-typical-100
+I1217 09:15:17.076457 4169899 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:15:17.076463 4169899 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:15:17.076474 4169899 k8s_client.go:169] Secret curvine/curvine-csi-mount-node-1 not found, creating it
+I1217 09:15:17.076491 4169899 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:15:17.076548 4169899 mount_state.go:81] Loaded 1 mount(s) from Secret
+    embedded_baseline_test.go:181: shape=shared-typical n=100 mounts=1 payload=4539 bytes (0.43% of 1MiB) save_fake=67.862µs load=55.101µs lookup_avg=668ns
+=== RUN   TestEmbeddedCapacityBaseline/shared-typical-1000
+I1217 09:15:17.076845 4169899 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:15:17.076851 4169899 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:15:17.076857 4169899 k8s_client.go:169] Secret curvine/curvine-csi-mount-node-1 not found, creating it
+I1217 09:15:17.076911 4169899 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:15:17.077294 4169899 mount_state.go:81] Loaded 1 mount(s) from Secret
+    embedded_baseline_test.go:181: shape=shared-typical n=1000 mounts=1 payload=43240 bytes (4.12% of 1MiB) save_fake=138.464µs load=356.824µs lookup_avg=7.374µs
+=== RUN   TestEmbeddedCapacityBaseline/shared-typical-5000
+I1217 09:15:17.079030 4169899 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:15:17.079048 4169899 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:15:17.079054 4169899 k8s_client.go:169] Secret curvine/curvine-csi-mount-node-1 not found, creating it
+I1217 09:15:17.079143 4169899 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:15:17.080797 4169899 mount_state.go:81] Loaded 1 mount(s) from Secret
+    embedded_baseline_test.go:181: shape=shared-typical n=5000 mounts=1 payload=215240 bytes (20.53% of 1MiB) save_fake=414.88µs load=1.633226ms lookup_avg=43.281µs
+=== RUN   TestEmbeddedCapacityBaseline/shared-typical-10000
+I1217 09:15:17.087762 4169899 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:15:17.088441 4169899 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:15:17.088481 4169899 k8s_client.go:169] Secret curvine/curvine-csi-mount-node-1 not found, creating it
+I1217 09:15:17.088827 4169899 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:15:17.094487 4169899 mount_state.go:81] Loaded 1 mount(s) from Secret
+    embedded_baseline_test.go:181: shape=shared-typical n=10000 mounts=1 payload=430241 bytes (41.03% of 1MiB) save_fake=2.101196ms load=5.634944ms lookup_avg=104.19µs
+--- PASS: TestEmbeddedCapacityBaseline (0.33s)
+    --- PASS: TestEmbeddedCapacityBaseline/per-mount-typical-100 (0.00s)
+    --- PASS: TestEmbeddedCapacityBaseline/per-mount-typical-1000 (0.01s)
+    --- PASS: TestEmbeddedCapacityBaseline/per-mount-typical-5000 (0.04s)
+    --- PASS: TestEmbeddedCapacityBaseline/per-mount-typical-10000 (0.08s)
+    --- PASS: TestEmbeddedCapacityBaseline/per-mount-large-100 (0.00s)
+    --- PASS: TestEmbeddedCapacityBaseline/per-mount-large-1000 (0.01s)
+    --- PASS: TestEmbeddedCapacityBaseline/per-mount-large-5000 (0.05s)
+    --- PASS: TestEmbeddedCapacityBaseline/per-mount-large-10000 (0.11s)
+    --- PASS: TestEmbeddedCapacityBaseline/shared-typical-100 (0.00s)
+    --- PASS: TestEmbeddedCapacityBaseline/shared-typical-1000 (0.00s)
+    --- PASS: TestEmbeddedCapacityBaseline/shared-typical-5000 (0.01s)
+    --- PASS: TestEmbeddedCapacityBaseline/shared-typical-10000 (0.02s)
+=== RUN   TestEmbeddedBaselineFuseLifecycleConcurrency
+I1217 09:15:17.105124 4169899 fuse_manager.go:623] Mount point directory /tmp/TestEmbeddedBaselineFuseLifecycleConcurrency2989289242/001/csi/mount-7/fuse-mount is ready
+I1217 09:15:17.105148 4169899 fuse_manager.go:623] Mount point directory /tmp/TestEmbeddedBaselineFuseLifecycleConcurrency2989289242/001/csi/mount-3/fuse-mount is ready
+I1217 09:15:17.105164 4169899 fuse_manager.go:623] Mount point directory /tmp/TestEmbeddedBaselineFuseLifecycleConcurrency2989289242/001/csi/mount-2/fuse-mount is ready
+I1217 09:15:17.105186 4169899 fuse_manager.go:623] Mount point directory /tmp/TestEmbeddedBaselineFuseLifecycleConcurrency2989289242/001/csi/mount-0/fuse-mount is ready
+I1217 09:15:17.105251 4169899 fuse_manager.go:623] Mount point directory /tmp/TestEmbeddedBaselineFuseLifecycleConcurrency2989289242/001/csi/mount-1/fuse-mount is ready
+I1217 09:15:17.105273 4169899 fuse_manager.go:623] Mount point directory /tmp/TestEmbeddedBaselineFuseLifecycleConcurrency2989289242/001/csi/mount-4/fuse-mount is ready
+I1217 09:15:17.105293 4169899 fuse_manager.go:623] Mount point directory /tmp/TestEmbeddedBaselineFuseLifecycleConcurrency2989289242/001/csi/mount-5/fuse-mount is ready
+I1217 09:15:17.105325 4169899 fuse_manager.go:623] Mount point directory /tmp/TestEmbeddedBaselineFuseLifecycleConcurrency2989289242/001/csi/mount-6/fuse-mount is ready
+I1217 09:15:17.125205 4169899 fuse_manager.go:194] Started FUSE process for /tmp/TestEmbeddedBaselineFuseLifecycleConcurrency2989289242/001/csi/mount-7/fuse-mount@cluster-baseline (PID: 1)
+I1217 09:15:17.125212 4169899 fuse_manager.go:194] Started FUSE process for /tmp/TestEmbeddedBaselineFuseLifecycleConcurrency2989289242/001/csi/mount-3/fuse-mount@cluster-baseline (PID: 2)
+I1217 09:15:17.125207 4169899 fuse_manager.go:194] Started FUSE process for /tmp/TestEmbeddedBaselineFuseLifecycleConcurrency2989289242/001/csi/mount-2/fuse-mount@cluster-baseline (PID: 3)
+I1217 09:15:17.125299 4169899 fuse_manager.go:194] Started FUSE process for /tmp/TestEmbeddedBaselineFuseLifecycleConcurrency2989289242/001/csi/mount-1/fuse-mount@cluster-baseline (PID: 5)
+I1217 09:15:17.125310 4169899 fuse_manager.go:194] Started FUSE process for /tmp/TestEmbeddedBaselineFuseLifecycleConcurrency2989289242/001/csi/mount-0/fuse-mount@cluster-baseline (PID: 4)
+I1217 09:15:17.125316 4169899 fuse_manager.go:194] Started FUSE process for /tmp/TestEmbeddedBaselineFuseLifecycleConcurrency2989289242/001/csi/mount-5/fuse-mount@cluster-baseline (PID: 7)
+I1217 09:15:17.125325 4169899 fuse_manager.go:194] Started FUSE process for /tmp/TestEmbeddedBaselineFuseLifecycleConcurrency2989289242/001/csi/mount-4/fuse-mount@cluster-baseline (PID: 6)
+I1217 09:15:17.125341 4169899 fuse_manager.go:194] Started FUSE process for /tmp/TestEmbeddedBaselineFuseLifecycleConcurrency2989289242/001/csi/mount-6/fuse-mount@cluster-baseline (PID: 8)
+    embedded_baseline_test.go:314: fuse_start_workers=8 max_concurrent_spawns=8 elapsed=20.248335ms serial_floor=160ms spawn_delay=20ms
+--- PASS: TestEmbeddedBaselineFuseLifecycleConcurrency (0.02s)
+=== RUN   TestEmbeddedBaselineStateLockDuringSecretWrite
+I1217 09:15:17.125803 4169899 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:15:17.125811 4169899 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:15:17.125822 4169899 k8s_client.go:169] Secret curvine/curvine-csi-mount-node-1 not found, creating it
+I1217 09:15:17.125887 4169899 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:15:17.125908 4169899 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:15:17.125911 4169899 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:15:17.125924 4169899 k8s_client.go:181] Updating Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:15:17.125941 4169899 mount_state.go:244] GetMount: acquiring RLock for mntPath: /mnt/curvine, clusterID: cluster-baseline
+I1217 09:15:17.125945 4169899 mount_state.go:247] GetMount: RLock acquired, checking mounts map
+I1217 09:15:17.125947 4169899 mount_state.go:250] GetMount: looking for key: /mnt/curvine@cluster-baseline
+I1217 09:15:17.125949 4169899 mount_state.go:253] GetMount: mount found, FusePID: 77
+I1217 09:15:17.125957 4169899 k8s_client.go:184] Secret curvine/curvine-csi-mount-node-1 updated successfully
+I1217 09:15:17.125960 4169899 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:15:17.125963 4169899 mount_state.go:244] GetMount: acquiring RLock for mntPath: /mnt/curvine, clusterID: cluster-baseline
+I1217 09:15:17.125965 4169899 mount_state.go:247] GetMount: RLock acquired, checking mounts map
+I1217 09:15:17.125967 4169899 mount_state.go:250] GetMount: looking for key: /mnt/curvine@cluster-baseline
+I1217 09:15:17.125969 4169899 mount_state.go:253] GetMount: mount found, FusePID: 77
+    embedded_baseline_test.go:402: read_blocked_while_secret_write_in_progress=false read_wait=28.009µs read_result_pid=77 final_pid=77
+--- PASS: TestEmbeddedBaselineStateLockDuringSecretWrite (0.00s)
+=== RUN   TestPhase2ConcurrentDifferentMountStartsOverlap
+I1217 09:15:17.128187 4169899 fuse_manager.go:623] Mount point directory /tmp/TestPhase2ConcurrentDifferentMountStartsOverlap1929638196/001/csi/mount-b/fuse-mount is ready
+I1217 09:15:17.128188 4169899 fuse_manager.go:623] Mount point directory /tmp/TestPhase2ConcurrentDifferentMountStartsOverlap1929638196/001/csi/mount-a/fuse-mount is ready
+I1217 09:15:17.128203 4169899 fuse_manager.go:194] Started FUSE process for /tmp/TestPhase2ConcurrentDifferentMountStartsOverlap1929638196/001/csi/mount-b/fuse-mount@cluster-a (PID: 2)
+I1217 09:15:17.128209 4169899 fuse_manager.go:194] Started FUSE process for /tmp/TestPhase2ConcurrentDifferentMountStartsOverlap1929638196/001/csi/mount-a/fuse-mount@cluster-a (PID: 1)
+--- PASS: TestPhase2ConcurrentDifferentMountStartsOverlap (0.00s)
+=== RUN   TestPhase2StateReadNotBlockedBySecretWrite
+I1217 09:15:17.128441 4169899 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:15:17.128446 4169899 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:15:17.128451 4169899 k8s_client.go:169] Secret curvine/curvine-csi-mount-node-1 not found, creating it
+I1217 09:15:17.128491 4169899 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:15:17.128510 4169899 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:15:17.128513 4169899 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:15:17.128527 4169899 k8s_client.go:181] Updating Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:15:17.128552 4169899 mount_state.go:244] GetMount: acquiring RLock for mntPath: /mnt/curvine, clusterID: cluster-state
+I1217 09:15:17.128556 4169899 mount_state.go:247] GetMount: RLock acquired, checking mounts map
+I1217 09:15:17.128559 4169899 mount_state.go:250] GetMount: looking for key: /mnt/curvine@cluster-state
+I1217 09:15:17.128562 4169899 mount_state.go:253] GetMount: mount found, FusePID: 77
+I1217 09:15:17.128573 4169899 k8s_client.go:184] Secret curvine/curvine-csi-mount-node-1 updated successfully
+I1217 09:15:17.128577 4169899 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:15:17.128581 4169899 mount_state.go:244] GetMount: acquiring RLock for mntPath: /mnt/curvine, clusterID: cluster-state
+I1217 09:15:17.128585 4169899 mount_state.go:247] GetMount: RLock acquired, checking mounts map
+I1217 09:15:17.128588 4169899 mount_state.go:250] GetMount: looking for key: /mnt/curvine@cluster-state
+I1217 09:15:17.128590 4169899 mount_state.go:253] GetMount: mount found, FusePID: 77
+--- PASS: TestPhase2StateReadNotBlockedBySecretWrite (0.00s)
+PASS
+ok  	github.com/curvineio/curvine-csi/pkg/csi	0.374s

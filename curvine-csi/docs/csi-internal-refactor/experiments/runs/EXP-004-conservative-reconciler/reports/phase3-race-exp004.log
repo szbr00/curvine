@@ -1,0 +1,327 @@
+=== RUN   TestPhase3ReconcilerCleansStableZeroReferenceOrphanAndLogs
+I1217 09:45:55.542202  221658 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:45:55.542252  221658 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.542293  221658 k8s_client.go:169] Secret curvine/curvine-csi-mount-node-1 not found, creating it
+I1217 09:45:55.542361  221658 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:45:55.542561  221658 mount_state.go:244] GetMount: acquiring RLock for mntPath: /tmp/TestPhase3ReconcilerCleansStableZeroReferenceOrphanAndLogs1745577884/001/orphan-mount-key/fuse-mount, clusterID: cluster-orphan
+I1217 09:45:55.542577  221658 mount_state.go:247] GetMount: RLock acquired, checking mounts map
+I1217 09:45:55.542609  221658 mount_state.go:250] GetMount: looking for key: /tmp/TestPhase3ReconcilerCleansStableZeroReferenceOrphanAndLogs1745577884/001/orphan-mount-key/fuse-mount@cluster-orphan
+I1217 09:45:55.542624  221658 mount_state.go:253] GetMount: mount found, FusePID: 42
+I1217 09:45:55.542786  221658 mount_state.go:244] GetMount: acquiring RLock for mntPath: /tmp/TestPhase3ReconcilerCleansStableZeroReferenceOrphanAndLogs1745577884/001/orphan-mount-key/fuse-mount, clusterID: cluster-orphan
+I1217 09:45:55.542804  221658 mount_state.go:247] GetMount: RLock acquired, checking mounts map
+I1217 09:45:55.542819  221658 mount_state.go:250] GetMount: looking for key: /tmp/TestPhase3ReconcilerCleansStableZeroReferenceOrphanAndLogs1745577884/001/orphan-mount-key/fuse-mount@cluster-orphan
+I1217 09:45:55.542834  221658 mount_state.go:253] GetMount: mount found, FusePID: 42
+I1217 09:45:55.542868  221658 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:45:55.542882  221658 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.542914  221658 k8s_client.go:181] Updating Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.542971  221658 k8s_client.go:184] Secret curvine/curvine-csi-mount-node-1 updated successfully
+I1217 09:45:55.542986  221658 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:45:55.543007  221658 fuse_manager.go:429] Stopped FUSE process for /tmp/TestPhase3ReconcilerCleansStableZeroReferenceOrphanAndLogs1745577884/001/orphan-mount-key/fuse-mount@cluster-orphan
+I1217 09:45:55.543025  221658 mount_state.go:244] GetMount: acquiring RLock for mntPath: /tmp/TestPhase3ReconcilerCleansStableZeroReferenceOrphanAndLogs1745577884/001/orphan-mount-key/fuse-mount, clusterID: cluster-orphan
+I1217 09:45:55.543036  221658 mount_state.go:247] GetMount: RLock acquired, checking mounts map
+I1217 09:45:55.543052  221658 mount_state.go:250] GetMount: looking for key: /tmp/TestPhase3ReconcilerCleansStableZeroReferenceOrphanAndLogs1745577884/001/orphan-mount-key/fuse-mount@cluster-orphan
+I1217 09:45:55.543065  221658 mount_state.go:257] GetMount: mount not found for key: /tmp/TestPhase3ReconcilerCleansStableZeroReferenceOrphanAndLogs1745577884/001/orphan-mount-key/fuse-mount@cluster-orphan
+--- PASS: TestPhase3ReconcilerCleansStableZeroReferenceOrphanAndLogs (0.00s)
+=== RUN   TestPhase3ReconcilerSkipsWhileMountOperationIsActive
+=== RUN   TestPhase3ReconcilerSkipsWhileMountOperationIsActive/node_lifecycle
+I1217 09:45:55.543556  221658 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:45:55.543589  221658 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.543642  221658 k8s_client.go:169] Secret curvine/curvine-csi-mount-node-1 not found, creating it
+I1217 09:45:55.543690  221658 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:45:55.544115  221658 mount_state.go:244] GetMount: acquiring RLock for mntPath: /tmp/TestPhase3ReconcilerSkipsWhileMountOperationIsActivenode_lifecy4203534879/001/active-mount/fuse-mount, clusterID: cluster-active
+I1217 09:45:55.544130  221658 mount_state.go:247] GetMount: RLock acquired, checking mounts map
+I1217 09:45:55.544141  221658 mount_state.go:250] GetMount: looking for key: /tmp/TestPhase3ReconcilerSkipsWhileMountOperationIsActivenode_lifecy4203534879/001/active-mount/fuse-mount@cluster-active
+I1217 09:45:55.544152  221658 mount_state.go:253] GetMount: mount found, FusePID: 51
+I1217 09:45:55.544317  221658 mount_state.go:244] GetMount: acquiring RLock for mntPath: /tmp/TestPhase3ReconcilerSkipsWhileMountOperationIsActivenode_lifecy4203534879/001/active-mount/fuse-mount, clusterID: cluster-active
+I1217 09:45:55.544331  221658 mount_state.go:247] GetMount: RLock acquired, checking mounts map
+I1217 09:45:55.544345  221658 mount_state.go:250] GetMount: looking for key: /tmp/TestPhase3ReconcilerSkipsWhileMountOperationIsActivenode_lifecy4203534879/001/active-mount/fuse-mount@cluster-active
+I1217 09:45:55.544353  221658 mount_state.go:253] GetMount: mount found, FusePID: 51
+I1217 09:45:55.544501  221658 mount_state.go:244] GetMount: acquiring RLock for mntPath: /tmp/TestPhase3ReconcilerSkipsWhileMountOperationIsActivenode_lifecy4203534879/001/active-mount/fuse-mount, clusterID: cluster-active
+I1217 09:45:55.544513  221658 mount_state.go:247] GetMount: RLock acquired, checking mounts map
+I1217 09:45:55.544524  221658 mount_state.go:250] GetMount: looking for key: /tmp/TestPhase3ReconcilerSkipsWhileMountOperationIsActivenode_lifecy4203534879/001/active-mount/fuse-mount@cluster-active
+I1217 09:45:55.544533  221658 mount_state.go:253] GetMount: mount found, FusePID: 51
+I1217 09:45:55.544568  221658 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:45:55.544582  221658 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.544606  221658 k8s_client.go:181] Updating Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.544642  221658 k8s_client.go:184] Secret curvine/curvine-csi-mount-node-1 updated successfully
+I1217 09:45:55.544655  221658 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:45:55.544668  221658 fuse_manager.go:429] Stopped FUSE process for /tmp/TestPhase3ReconcilerSkipsWhileMountOperationIsActivenode_lifecy4203534879/001/active-mount/fuse-mount@cluster-active
+I1217 09:45:55.544685  221658 mount_state.go:244] GetMount: acquiring RLock for mntPath: /tmp/TestPhase3ReconcilerSkipsWhileMountOperationIsActivenode_lifecy4203534879/001/active-mount/fuse-mount, clusterID: cluster-active
+I1217 09:45:55.544695  221658 mount_state.go:247] GetMount: RLock acquired, checking mounts map
+I1217 09:45:55.544706  221658 mount_state.go:250] GetMount: looking for key: /tmp/TestPhase3ReconcilerSkipsWhileMountOperationIsActivenode_lifecy4203534879/001/active-mount/fuse-mount@cluster-active
+I1217 09:45:55.544716  221658 mount_state.go:257] GetMount: mount not found for key: /tmp/TestPhase3ReconcilerSkipsWhileMountOperationIsActivenode_lifecy4203534879/001/active-mount/fuse-mount@cluster-active
+=== RUN   TestPhase3ReconcilerSkipsWhileMountOperationIsActive/fuse_lifecycle
+I1217 09:45:55.545054  221658 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:45:55.545072  221658 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.545111  221658 k8s_client.go:169] Secret curvine/curvine-csi-mount-node-1 not found, creating it
+I1217 09:45:55.545197  221658 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:45:55.545672  221658 mount_state.go:244] GetMount: acquiring RLock for mntPath: /tmp/TestPhase3ReconcilerSkipsWhileMountOperationIsActivefuse_lifecy1458826730/001/active-mount/fuse-mount, clusterID: cluster-active
+I1217 09:45:55.545688  221658 mount_state.go:247] GetMount: RLock acquired, checking mounts map
+I1217 09:45:55.545701  221658 mount_state.go:250] GetMount: looking for key: /tmp/TestPhase3ReconcilerSkipsWhileMountOperationIsActivefuse_lifecy1458826730/001/active-mount/fuse-mount@cluster-active
+I1217 09:45:55.545710  221658 mount_state.go:253] GetMount: mount found, FusePID: 51
+I1217 09:45:55.545862  221658 mount_state.go:244] GetMount: acquiring RLock for mntPath: /tmp/TestPhase3ReconcilerSkipsWhileMountOperationIsActivefuse_lifecy1458826730/001/active-mount/fuse-mount, clusterID: cluster-active
+I1217 09:45:55.545877  221658 mount_state.go:247] GetMount: RLock acquired, checking mounts map
+I1217 09:45:55.545890  221658 mount_state.go:250] GetMount: looking for key: /tmp/TestPhase3ReconcilerSkipsWhileMountOperationIsActivefuse_lifecy1458826730/001/active-mount/fuse-mount@cluster-active
+I1217 09:45:55.545899  221658 mount_state.go:253] GetMount: mount found, FusePID: 51
+I1217 09:45:55.546052  221658 mount_state.go:244] GetMount: acquiring RLock for mntPath: /tmp/TestPhase3ReconcilerSkipsWhileMountOperationIsActivefuse_lifecy1458826730/001/active-mount/fuse-mount, clusterID: cluster-active
+I1217 09:45:55.546066  221658 mount_state.go:247] GetMount: RLock acquired, checking mounts map
+I1217 09:45:55.546079  221658 mount_state.go:250] GetMount: looking for key: /tmp/TestPhase3ReconcilerSkipsWhileMountOperationIsActivefuse_lifecy1458826730/001/active-mount/fuse-mount@cluster-active
+I1217 09:45:55.546088  221658 mount_state.go:253] GetMount: mount found, FusePID: 51
+I1217 09:45:55.546120  221658 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:45:55.546130  221658 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.546154  221658 k8s_client.go:181] Updating Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.546193  221658 k8s_client.go:184] Secret curvine/curvine-csi-mount-node-1 updated successfully
+I1217 09:45:55.546204  221658 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:45:55.546219  221658 fuse_manager.go:429] Stopped FUSE process for /tmp/TestPhase3ReconcilerSkipsWhileMountOperationIsActivefuse_lifecy1458826730/001/active-mount/fuse-mount@cluster-active
+I1217 09:45:55.546232  221658 mount_state.go:244] GetMount: acquiring RLock for mntPath: /tmp/TestPhase3ReconcilerSkipsWhileMountOperationIsActivefuse_lifecy1458826730/001/active-mount/fuse-mount, clusterID: cluster-active
+I1217 09:45:55.546240  221658 mount_state.go:247] GetMount: RLock acquired, checking mounts map
+I1217 09:45:55.546253  221658 mount_state.go:250] GetMount: looking for key: /tmp/TestPhase3ReconcilerSkipsWhileMountOperationIsActivefuse_lifecy1458826730/001/active-mount/fuse-mount@cluster-active
+I1217 09:45:55.546262  221658 mount_state.go:257] GetMount: mount not found for key: /tmp/TestPhase3ReconcilerSkipsWhileMountOperationIsActivefuse_lifecy1458826730/001/active-mount/fuse-mount@cluster-active
+--- PASS: TestPhase3ReconcilerSkipsWhileMountOperationIsActive (0.00s)
+    --- PASS: TestPhase3ReconcilerSkipsWhileMountOperationIsActive/node_lifecycle (0.00s)
+    --- PASS: TestPhase3ReconcilerSkipsWhileMountOperationIsActive/fuse_lifecycle (0.00s)
+=== RUN   TestPhase3ReconcilerSkipsStaleSecretSnapshot
+I1217 09:45:55.546664  221658 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:45:55.546682  221658 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.546721  221658 k8s_client.go:169] Secret curvine/curvine-csi-mount-node-1 not found, creating it
+I1217 09:45:55.546784  221658 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:45:55.546829  221658 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:45:55.546841  221658 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.546877  221658 k8s_client.go:181] Updating Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.546919  221658 k8s_client.go:184] Secret curvine/curvine-csi-mount-node-1 updated successfully
+I1217 09:45:55.546932  221658 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:45:55.547183  221658 mount_state.go:244] GetMount: acquiring RLock for mntPath: /tmp/TestPhase3ReconcilerSkipsStaleSecretSnapshot725157046/001/stale-mount/fuse-mount, clusterID: cluster-stale
+I1217 09:45:55.547199  221658 mount_state.go:247] GetMount: RLock acquired, checking mounts map
+I1217 09:45:55.547215  221658 mount_state.go:250] GetMount: looking for key: /tmp/TestPhase3ReconcilerSkipsStaleSecretSnapshot725157046/001/stale-mount/fuse-mount@cluster-stale
+I1217 09:45:55.547232  221658 mount_state.go:253] GetMount: mount found, FusePID: 61
+I1217 09:45:55.547588  221658 mount_state.go:244] GetMount: acquiring RLock for mntPath: /tmp/TestPhase3ReconcilerSkipsStaleSecretSnapshot725157046/001/stale-mount/fuse-mount, clusterID: cluster-stale
+I1217 09:45:55.547606  221658 mount_state.go:247] GetMount: RLock acquired, checking mounts map
+I1217 09:45:55.547625  221658 mount_state.go:250] GetMount: looking for key: /tmp/TestPhase3ReconcilerSkipsStaleSecretSnapshot725157046/001/stale-mount/fuse-mount@cluster-stale
+I1217 09:45:55.547642  221658 mount_state.go:253] GetMount: mount found, FusePID: 61
+--- PASS: TestPhase3ReconcilerSkipsStaleSecretSnapshot (0.00s)
+=== RUN   TestPhase3ReconcilerSkipsOnSnapshotErrors
+=== RUN   TestPhase3ReconcilerSkipsOnSnapshotErrors/secret_read_error
+I1217 09:45:55.548115  221658 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:45:55.548134  221658 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.548177  221658 k8s_client.go:169] Secret curvine/curvine-csi-mount-node-1 not found, creating it
+I1217 09:45:55.548239  221658 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:45:55.548293  221658 mount_state.go:244] GetMount: acquiring RLock for mntPath: /tmp/TestPhase3ReconcilerSkipsOnSnapshotErrors928373756/001/error-mount/fuse-mount, clusterID: cluster-err
+I1217 09:45:55.548310  221658 mount_state.go:247] GetMount: RLock acquired, checking mounts map
+I1217 09:45:55.548329  221658 mount_state.go:250] GetMount: looking for key: /tmp/TestPhase3ReconcilerSkipsOnSnapshotErrors928373756/001/error-mount/fuse-mount@cluster-err
+I1217 09:45:55.548342  221658 mount_state.go:253] GetMount: mount found, FusePID: 71
+=== RUN   TestPhase3ReconcilerSkipsOnSnapshotErrors/mountinfo_read_error
+I1217 09:45:55.548534  221658 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:45:55.548575  221658 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.548633  221658 k8s_client.go:169] Secret curvine/curvine-csi-mount-node-1 not found, creating it
+I1217 09:45:55.548691  221658 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:45:55.548911  221658 mount_state.go:244] GetMount: acquiring RLock for mntPath: /tmp/TestPhase3ReconcilerSkipsOnSnapshotErrors928373756/001/error-mount/fuse-mount, clusterID: cluster-err
+I1217 09:45:55.548930  221658 mount_state.go:247] GetMount: RLock acquired, checking mounts map
+I1217 09:45:55.548948  221658 mount_state.go:250] GetMount: looking for key: /tmp/TestPhase3ReconcilerSkipsOnSnapshotErrors928373756/001/error-mount/fuse-mount@cluster-err
+I1217 09:45:55.548966  221658 mount_state.go:253] GetMount: mount found, FusePID: 71
+=== RUN   TestPhase3ReconcilerSkipsOnSnapshotErrors/empty_mountinfo
+I1217 09:45:55.549102  221658 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:45:55.549116  221658 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.549157  221658 k8s_client.go:169] Secret curvine/curvine-csi-mount-node-1 not found, creating it
+I1217 09:45:55.549218  221658 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:45:55.549479  221658 mount_state.go:244] GetMount: acquiring RLock for mntPath: /tmp/TestPhase3ReconcilerSkipsOnSnapshotErrors928373756/001/error-mount/fuse-mount, clusterID: cluster-err
+I1217 09:45:55.549500  221658 mount_state.go:247] GetMount: RLock acquired, checking mounts map
+I1217 09:45:55.549516  221658 mount_state.go:250] GetMount: looking for key: /tmp/TestPhase3ReconcilerSkipsOnSnapshotErrors928373756/001/error-mount/fuse-mount@cluster-err
+I1217 09:45:55.549532  221658 mount_state.go:253] GetMount: mount found, FusePID: 71
+=== RUN   TestPhase3ReconcilerSkipsOnSnapshotErrors/proc_scan_error
+I1217 09:45:55.549722  221658 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:45:55.549736  221658 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.549794  221658 k8s_client.go:169] Secret curvine/curvine-csi-mount-node-1 not found, creating it
+I1217 09:45:55.549908  221658 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:45:55.550188  221658 mount_state.go:244] GetMount: acquiring RLock for mntPath: /tmp/TestPhase3ReconcilerSkipsOnSnapshotErrors928373756/001/error-mount/fuse-mount, clusterID: cluster-err
+I1217 09:45:55.550201  221658 mount_state.go:247] GetMount: RLock acquired, checking mounts map
+I1217 09:45:55.550213  221658 mount_state.go:250] GetMount: looking for key: /tmp/TestPhase3ReconcilerSkipsOnSnapshotErrors928373756/001/error-mount/fuse-mount@cluster-err
+I1217 09:45:55.550222  221658 mount_state.go:253] GetMount: mount found, FusePID: 71
+--- PASS: TestPhase3ReconcilerSkipsOnSnapshotErrors (0.00s)
+    --- PASS: TestPhase3ReconcilerSkipsOnSnapshotErrors/secret_read_error (0.00s)
+    --- PASS: TestPhase3ReconcilerSkipsOnSnapshotErrors/mountinfo_read_error (0.00s)
+    --- PASS: TestPhase3ReconcilerSkipsOnSnapshotErrors/empty_mountinfo (0.00s)
+    --- PASS: TestPhase3ReconcilerSkipsOnSnapshotErrors/proc_scan_error (0.00s)
+=== RUN   TestPhase3ReconcilerRetriesCleanupFailure
+I1217 09:45:55.550724  221658 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:45:55.550760  221658 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.550821  221658 k8s_client.go:169] Secret curvine/curvine-csi-mount-node-1 not found, creating it
+I1217 09:45:55.550879  221658 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:45:55.551169  221658 mount_state.go:244] GetMount: acquiring RLock for mntPath: /tmp/TestPhase3ReconcilerRetriesCleanupFailure4151996413/001/retry-mount/fuse-mount, clusterID: cluster-retry
+I1217 09:45:55.551184  221658 mount_state.go:247] GetMount: RLock acquired, checking mounts map
+I1217 09:45:55.551202  221658 mount_state.go:250] GetMount: looking for key: /tmp/TestPhase3ReconcilerRetriesCleanupFailure4151996413/001/retry-mount/fuse-mount@cluster-retry
+I1217 09:45:55.551213  221658 mount_state.go:253] GetMount: mount found, FusePID: 81
+E1217 09:45:55.551237  221658 fuse_manager.go:395] Failed to unmount /tmp/TestPhase3ReconcilerRetriesCleanupFailure4151996413/001/retry-mount/fuse-mount: still busy
+E1217 09:45:55.551257  221658 reconcile.go:409] Reconcile: requestID=req-1898afbb mountKey=/tmp/TestPhase3ReconcilerRetriesCleanupFailure4151996413/001/retry-mount/fuse-mount@cluster-retry action=stop_zero_reference_mount failed: failed to unmount /tmp/TestPhase3ReconcilerRetriesCleanupFailure4151996413/001/retry-mount/fuse-mount: still busy
+I1217 09:45:55.551283  221658 mount_state.go:244] GetMount: acquiring RLock for mntPath: /tmp/TestPhase3ReconcilerRetriesCleanupFailure4151996413/001/retry-mount/fuse-mount, clusterID: cluster-retry
+I1217 09:45:55.551298  221658 mount_state.go:247] GetMount: RLock acquired, checking mounts map
+I1217 09:45:55.551316  221658 mount_state.go:250] GetMount: looking for key: /tmp/TestPhase3ReconcilerRetriesCleanupFailure4151996413/001/retry-mount/fuse-mount@cluster-retry
+I1217 09:45:55.551329  221658 mount_state.go:253] GetMount: mount found, FusePID: 81
+I1217 09:45:55.551485  221658 mount_state.go:244] GetMount: acquiring RLock for mntPath: /tmp/TestPhase3ReconcilerRetriesCleanupFailure4151996413/001/retry-mount/fuse-mount, clusterID: cluster-retry
+I1217 09:45:55.551503  221658 mount_state.go:247] GetMount: RLock acquired, checking mounts map
+I1217 09:45:55.551520  221658 mount_state.go:250] GetMount: looking for key: /tmp/TestPhase3ReconcilerRetriesCleanupFailure4151996413/001/retry-mount/fuse-mount@cluster-retry
+I1217 09:45:55.551532  221658 mount_state.go:253] GetMount: mount found, FusePID: 81
+I1217 09:45:55.551621  221658 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:45:55.551636  221658 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.551674  221658 k8s_client.go:181] Updating Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.551723  221658 k8s_client.go:184] Secret curvine/curvine-csi-mount-node-1 updated successfully
+I1217 09:45:55.551736  221658 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:45:55.551757  221658 fuse_manager.go:429] Stopped FUSE process for /tmp/TestPhase3ReconcilerRetriesCleanupFailure4151996413/001/retry-mount/fuse-mount@cluster-retry
+I1217 09:45:55.551776  221658 mount_state.go:244] GetMount: acquiring RLock for mntPath: /tmp/TestPhase3ReconcilerRetriesCleanupFailure4151996413/001/retry-mount/fuse-mount, clusterID: cluster-retry
+I1217 09:45:55.551791  221658 mount_state.go:247] GetMount: RLock acquired, checking mounts map
+I1217 09:45:55.551812  221658 mount_state.go:250] GetMount: looking for key: /tmp/TestPhase3ReconcilerRetriesCleanupFailure4151996413/001/retry-mount/fuse-mount@cluster-retry
+I1217 09:45:55.551824  221658 mount_state.go:257] GetMount: mount not found for key: /tmp/TestPhase3ReconcilerRetriesCleanupFailure4151996413/001/retry-mount/fuse-mount@cluster-retry
+--- PASS: TestPhase3ReconcilerRetriesCleanupFailure (0.00s)
+=== RUN   TestPhase3ReconcilerSkipsWhenSecretSnapshotUnavailable
+I1217 09:45:55.552330  221658 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:45:55.552345  221658 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.552407  221658 k8s_client.go:169] Secret curvine/curvine-csi-mount-node-1 not found, creating it
+I1217 09:45:55.552468  221658 mount_state.go:208] Mount state saved to Secret successfully
+W1217 09:45:55.552513  221658 reconcile.go:139] Reconcile: requestID=req-2cb47902 Secret snapshot unavailable, skipping cleanup: mount state Secret snapshot unavailable
+W1217 09:45:55.552552  221658 reconcile.go:139] Reconcile: requestID=req-59750d42 Secret snapshot unavailable, skipping cleanup: mount state Secret snapshot unavailable
+W1217 09:45:55.552584  221658 reconcile.go:139] Reconcile: requestID=req-d34381e3 Secret snapshot unavailable, skipping cleanup: mount state Secret snapshot unavailable
+W1217 09:45:55.552608  221658 reconcile.go:139] Reconcile: requestID=req-5e308c29 Secret snapshot unavailable, skipping cleanup: mount state Secret snapshot unavailable
+I1217 09:45:55.552621  221658 mount_state.go:244] GetMount: acquiring RLock for mntPath: /tmp/TestPhase3ReconcilerSkipsWhenSecretSnapshotUnavailable2647479911/001/missing-key/fuse-mount, clusterID: cluster-missing
+I1217 09:45:55.552639  221658 mount_state.go:247] GetMount: RLock acquired, checking mounts map
+I1217 09:45:55.552654  221658 mount_state.go:250] GetMount: looking for key: /tmp/TestPhase3ReconcilerSkipsWhenSecretSnapshotUnavailable2647479911/001/missing-key/fuse-mount@cluster-missing
+I1217 09:45:55.552667  221658 mount_state.go:253] GetMount: mount found, FusePID: 131
+--- PASS: TestPhase3ReconcilerSkipsWhenSecretSnapshotUnavailable (0.00s)
+=== RUN   TestPhase3ReconcilerResetsObservationWhenOrphanEvidenceChanges
+I1217 09:45:55.553124  221658 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:45:55.553141  221658 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.553184  221658 k8s_client.go:169] Secret curvine/curvine-csi-mount-node-1 not found, creating it
+I1217 09:45:55.553249  221658 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:45:55.553471  221658 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:45:55.553489  221658 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.553524  221658 k8s_client.go:181] Updating Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.553608  221658 k8s_client.go:184] Secret curvine/curvine-csi-mount-node-1 updated successfully
+I1217 09:45:55.553622  221658 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:45:55.553791  221658 mount_state.go:244] GetMount: acquiring RLock for mntPath: /tmp/TestPhase3ReconcilerResetsObservationWhenOrphanEvidenceChanges2962692003/001/evidence-change/fuse-mount, clusterID: cluster-change
+I1217 09:45:55.553805  221658 mount_state.go:247] GetMount: RLock acquired, checking mounts map
+I1217 09:45:55.553816  221658 mount_state.go:250] GetMount: looking for key: /tmp/TestPhase3ReconcilerResetsObservationWhenOrphanEvidenceChanges2962692003/001/evidence-change/fuse-mount@cluster-change
+I1217 09:45:55.553825  221658 mount_state.go:253] GetMount: mount found, FusePID: 142
+I1217 09:45:55.553981  221658 mount_state.go:244] GetMount: acquiring RLock for mntPath: /tmp/TestPhase3ReconcilerResetsObservationWhenOrphanEvidenceChanges2962692003/001/evidence-change/fuse-mount, clusterID: cluster-change
+I1217 09:45:55.553993  221658 mount_state.go:247] GetMount: RLock acquired, checking mounts map
+I1217 09:45:55.554006  221658 mount_state.go:250] GetMount: looking for key: /tmp/TestPhase3ReconcilerResetsObservationWhenOrphanEvidenceChanges2962692003/001/evidence-change/fuse-mount@cluster-change
+I1217 09:45:55.554016  221658 mount_state.go:253] GetMount: mount found, FusePID: 142
+I1217 09:45:55.554047  221658 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:45:55.554057  221658 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.554086  221658 k8s_client.go:181] Updating Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.554129  221658 k8s_client.go:184] Secret curvine/curvine-csi-mount-node-1 updated successfully
+I1217 09:45:55.554139  221658 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:45:55.554153  221658 fuse_manager.go:429] Stopped FUSE process for /tmp/TestPhase3ReconcilerResetsObservationWhenOrphanEvidenceChanges2962692003/001/evidence-change/fuse-mount@cluster-change
+I1217 09:45:55.554172  221658 mount_state.go:244] GetMount: acquiring RLock for mntPath: /tmp/TestPhase3ReconcilerResetsObservationWhenOrphanEvidenceChanges2962692003/001/evidence-change/fuse-mount, clusterID: cluster-change
+I1217 09:45:55.554193  221658 mount_state.go:247] GetMount: RLock acquired, checking mounts map
+I1217 09:45:55.554203  221658 mount_state.go:250] GetMount: looking for key: /tmp/TestPhase3ReconcilerResetsObservationWhenOrphanEvidenceChanges2962692003/001/evidence-change/fuse-mount@cluster-change
+I1217 09:45:55.554211  221658 mount_state.go:257] GetMount: mount not found for key: /tmp/TestPhase3ReconcilerResetsObservationWhenOrphanEvidenceChanges2962692003/001/evidence-change/fuse-mount@cluster-change
+--- PASS: TestPhase3ReconcilerResetsObservationWhenOrphanEvidenceChanges (0.00s)
+=== RUN   TestPhase3ReconcilerCleansOrphanRuntimeWithoutState
+--- PASS: TestPhase3ReconcilerCleansOrphanRuntimeWithoutState (0.00s)
+=== RUN   TestPhase3ReconcilerDoesNotTouchPathsOutsideStagingBase
+I1217 09:45:55.555077  221658 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:45:55.555092  221658 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.555133  221658 k8s_client.go:169] Secret curvine/curvine-csi-mount-node-1 not found, creating it
+I1217 09:45:55.555187  221658 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:45:55.555689  221658 mount_state.go:244] GetMount: acquiring RLock for mntPath: /mnt/outside/fuse-mount, clusterID: cluster-outside
+I1217 09:45:55.555902  221658 mount_state.go:247] GetMount: RLock acquired, checking mounts map
+I1217 09:45:55.555959  221658 mount_state.go:250] GetMount: looking for key: /mnt/outside/fuse-mount@cluster-outside
+I1217 09:45:55.555981  221658 mount_state.go:253] GetMount: mount found, FusePID: 101
+--- PASS: TestPhase3ReconcilerDoesNotTouchPathsOutsideStagingBase (0.00s)
+=== RUN   TestPhase3ReconcilerKeepsReferencedMountEvenOnBackendErrors
+=== RUN   TestPhase3ReconcilerKeepsReferencedMountEvenOnBackendErrors/input/output_error
+I1217 09:45:55.556570  221658 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:45:55.556584  221658 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.556632  221658 k8s_client.go:169] Secret curvine/curvine-csi-mount-node-1 not found, creating it
+I1217 09:45:55.556687  221658 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:45:55.556729  221658 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:45:55.556743  221658 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.556769  221658 k8s_client.go:181] Updating Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.556805  221658 k8s_client.go:184] Secret curvine/curvine-csi-mount-node-1 updated successfully
+I1217 09:45:55.556816  221658 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:45:55.557190  221658 mount_state.go:244] GetMount: acquiring RLock for mntPath: /tmp/TestPhase3ReconcilerKeepsReferencedMountEvenOnBackendErrorsinpu3468244893/001/backend-eio/fuse-mount, clusterID: cluster-eio
+I1217 09:45:55.557204  221658 mount_state.go:247] GetMount: RLock acquired, checking mounts map
+I1217 09:45:55.557214  221658 mount_state.go:250] GetMount: looking for key: /tmp/TestPhase3ReconcilerKeepsReferencedMountEvenOnBackendErrorsinpu3468244893/001/backend-eio/fuse-mount@cluster-eio
+I1217 09:45:55.557223  221658 mount_state.go:253] GetMount: mount found, FusePID: 111
+=== RUN   TestPhase3ReconcilerKeepsReferencedMountEvenOnBackendErrors/FUSE_mount_root_probe_timed_out
+I1217 09:45:55.557581  221658 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:45:55.557594  221658 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.557628  221658 k8s_client.go:169] Secret curvine/curvine-csi-mount-node-1 not found, creating it
+I1217 09:45:55.557674  221658 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:45:55.557714  221658 mount_state.go:203] Saving mount state to Secret (timeout: 5s)
+I1217 09:45:55.557724  221658 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.557781  221658 k8s_client.go:181] Updating Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.557819  221658 k8s_client.go:184] Secret curvine/curvine-csi-mount-node-1 updated successfully
+I1217 09:45:55.557830  221658 mount_state.go:208] Mount state saved to Secret successfully
+I1217 09:45:55.558209  221658 mount_state.go:244] GetMount: acquiring RLock for mntPath: /tmp/TestPhase3ReconcilerKeepsReferencedMountEvenOnBackendErrorsFUSE2696492643/001/backend-eio/fuse-mount, clusterID: cluster-eio
+I1217 09:45:55.558246  221658 mount_state.go:247] GetMount: RLock acquired, checking mounts map
+I1217 09:45:55.558281  221658 mount_state.go:250] GetMount: looking for key: /tmp/TestPhase3ReconcilerKeepsReferencedMountEvenOnBackendErrorsFUSE2696492643/001/backend-eio/fuse-mount@cluster-eio
+I1217 09:45:55.558291  221658 mount_state.go:253] GetMount: mount found, FusePID: 111
+--- PASS: TestPhase3ReconcilerKeepsReferencedMountEvenOnBackendErrors (0.00s)
+    --- PASS: TestPhase3ReconcilerKeepsReferencedMountEvenOnBackendErrors/input/output_error (0.00s)
+    --- PASS: TestPhase3ReconcilerKeepsReferencedMountEvenOnBackendErrors/FUSE_mount_root_probe_timed_out (0.00s)
+=== RUN   TestPhase3NodeServiceStartsAndStopsReconcilerLoop
+W1217 09:45:55.563677  221658 reconcile.go:139] Reconcile: requestID=req-136d7f2b Secret snapshot unavailable, skipping cleanup: mount state Secret snapshot unavailable
+W1217 09:45:55.568829  221658 reconcile.go:139] Reconcile: requestID=req-cdfcbdc4 Secret snapshot unavailable, skipping cleanup: mount state Secret snapshot unavailable
+--- PASS: TestPhase3NodeServiceStartsAndStopsReconcilerLoop (0.04s)
+=== RUN   TestPhase3LifecycleLocksTryAcquire
+--- PASS: TestPhase3LifecycleLocksTryAcquire (0.00s)
+=== RUN   TestPhase3NewMountStateFailsOnSecretReadError
+--- PASS: TestPhase3NewMountStateFailsOnSecretReadError (0.00s)
+=== RUN   TestPhase3NewMountStateFailsOnCorruptSnapshot
+=== RUN   TestPhase3NewMountStateFailsOnCorruptSnapshot/invalid_json
+=== RUN   TestPhase3NewMountStateFailsOnCorruptSnapshot/duplicate_mount_key
+=== RUN   TestPhase3NewMountStateFailsOnCorruptSnapshot/volume_in_both_reference_lists
+=== RUN   TestPhase3NewMountStateFailsOnCorruptSnapshot/ref_count_drift
+=== RUN   TestPhase3NewMountStateFailsOnCorruptSnapshot/relative_mount_path
+=== RUN   TestPhase3NewMountStateFailsOnCorruptSnapshot/negative_fuse_pid
+--- PASS: TestPhase3NewMountStateFailsOnCorruptSnapshot (0.00s)
+    --- PASS: TestPhase3NewMountStateFailsOnCorruptSnapshot/invalid_json (0.00s)
+    --- PASS: TestPhase3NewMountStateFailsOnCorruptSnapshot/duplicate_mount_key (0.00s)
+    --- PASS: TestPhase3NewMountStateFailsOnCorruptSnapshot/volume_in_both_reference_lists (0.00s)
+    --- PASS: TestPhase3NewMountStateFailsOnCorruptSnapshot/ref_count_drift (0.00s)
+    --- PASS: TestPhase3NewMountStateFailsOnCorruptSnapshot/relative_mount_path (0.00s)
+    --- PASS: TestPhase3NewMountStateFailsOnCorruptSnapshot/negative_fuse_pid (0.00s)
+=== RUN   TestPhase3NewMountStateAllowsAbsentSecretOrKey
+=== RUN   TestPhase3NewMountStateAllowsAbsentSecretOrKey/absent_secret
+=== RUN   TestPhase3NewMountStateAllowsAbsentSecretOrKey/secret_without_mounts_key
+--- PASS: TestPhase3NewMountStateAllowsAbsentSecretOrKey (0.00s)
+    --- PASS: TestPhase3NewMountStateAllowsAbsentSecretOrKey/absent_secret (0.00s)
+    --- PASS: TestPhase3NewMountStateAllowsAbsentSecretOrKey/secret_without_mounts_key (0.00s)
+=== RUN   TestPhase3DecodeMountStateRejectsInvalidSnapshots
+=== RUN   TestPhase3DecodeMountStateRejectsInvalidSnapshots/empty_mount_path
+=== RUN   TestPhase3DecodeMountStateRejectsInvalidSnapshots/missing_cluster_id
+=== RUN   TestPhase3DecodeMountStateRejectsInvalidSnapshots/duplicate_volume
+=== RUN   TestPhase3DecodeMountStateRejectsInvalidSnapshots/duplicate_stage_volume
+=== RUN   TestPhase3DecodeMountStateRejectsInvalidSnapshots/negative_ref_count
+--- PASS: TestPhase3DecodeMountStateRejectsInvalidSnapshots (0.00s)
+    --- PASS: TestPhase3DecodeMountStateRejectsInvalidSnapshots/empty_mount_path (0.00s)
+    --- PASS: TestPhase3DecodeMountStateRejectsInvalidSnapshots/missing_cluster_id (0.00s)
+    --- PASS: TestPhase3DecodeMountStateRejectsInvalidSnapshots/duplicate_volume (0.00s)
+    --- PASS: TestPhase3DecodeMountStateRejectsInvalidSnapshots/duplicate_stage_volume (0.00s)
+    --- PASS: TestPhase3DecodeMountStateRejectsInvalidSnapshots/negative_ref_count (0.00s)
+=== RUN   TestPhase3UpdateSecretDataRetriesConflict
+I1217 09:45:55.595964  221658 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.595994  221658 k8s_client.go:181] Updating Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+W1217 09:45:55.596025  221658 k8s_client.go:188] Secret curvine/curvine-csi-mount-node-1 update conflict, retrying: Operation cannot be fulfilled on secrets "curvine-csi-mount-node-1": resource version changed
+I1217 09:45:55.596041  221658 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 2/5)
+I1217 09:45:55.596065  221658 k8s_client.go:181] Updating Secret curvine/curvine-csi-mount-node-1 (attempt 2/5)
+I1217 09:45:55.596099  221658 k8s_client.go:184] Secret curvine/curvine-csi-mount-node-1 updated successfully
+--- PASS: TestPhase3UpdateSecretDataRetriesConflict (0.00s)
+=== RUN   TestPhase3UpdateSecretDataGivesUpAfterRepeatedConflict
+I1217 09:45:55.596240  221658 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+I1217 09:45:55.596268  221658 k8s_client.go:181] Updating Secret curvine/curvine-csi-mount-node-1 (attempt 1/5)
+W1217 09:45:55.596298  221658 k8s_client.go:188] Secret curvine/curvine-csi-mount-node-1 update conflict, retrying: Operation cannot be fulfilled on secrets "curvine-csi-mount-node-1": resource version changed
+I1217 09:45:55.596311  221658 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 2/5)
+I1217 09:45:55.596337  221658 k8s_client.go:181] Updating Secret curvine/curvine-csi-mount-node-1 (attempt 2/5)
+W1217 09:45:55.596362  221658 k8s_client.go:188] Secret curvine/curvine-csi-mount-node-1 update conflict, retrying: Operation cannot be fulfilled on secrets "curvine-csi-mount-node-1": resource version changed
+I1217 09:45:55.596374  221658 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 3/5)
+I1217 09:45:55.596399  221658 k8s_client.go:181] Updating Secret curvine/curvine-csi-mount-node-1 (attempt 3/5)
+W1217 09:45:55.596427  221658 k8s_client.go:188] Secret curvine/curvine-csi-mount-node-1 update conflict, retrying: Operation cannot be fulfilled on secrets "curvine-csi-mount-node-1": resource version changed
+I1217 09:45:55.596438  221658 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 4/5)
+I1217 09:45:55.596466  221658 k8s_client.go:181] Updating Secret curvine/curvine-csi-mount-node-1 (attempt 4/5)
+W1217 09:45:55.596490  221658 k8s_client.go:188] Secret curvine/curvine-csi-mount-node-1 update conflict, retrying: Operation cannot be fulfilled on secrets "curvine-csi-mount-node-1": resource version changed
+I1217 09:45:55.596502  221658 k8s_client.go:162] Getting Secret curvine/curvine-csi-mount-node-1 (attempt 5/5)
+I1217 09:45:55.596522  221658 k8s_client.go:181] Updating Secret curvine/curvine-csi-mount-node-1 (attempt 5/5)
+E1217 09:45:55.596549  221658 k8s_client.go:192] Failed to update secret data: Operation cannot be fulfilled on secrets "curvine-csi-mount-node-1": resource version changed
+--- PASS: TestPhase3UpdateSecretDataGivesUpAfterRepeatedConflict (0.00s)
+PASS
+ok  	github.com/curvineio/curvine-csi/pkg/csi	1.101s

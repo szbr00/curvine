@@ -1,0 +1,16 @@
+# Summary extracted from workspace go-test-pkg-csi-exp004-bench.log (raw interleaved log not archived)
+     100	    125971 ns/op	  245906 B/op	      86 allocs/op
+     100	    827284 ns/op	 2404755 B/op	      89 allocs/op
+     100	    170968 ns/op	  348247 B/op	      86 allocs/op
+     100	   1061072 ns/op	 3073334 B/op	      88 allocs/op
+     100	     39122 ns/op	   49416 B/op	      84 allocs/op
+     100	    183340 ns/op	  420873 B/op	      88 allocs/op
+BenchmarkEmbeddedMountStateLookup/per-mount-typical-100-16              	     100	       963.4 ns/op	     144 B/op	       2 allocs/op
+BenchmarkEmbeddedMountStateLookup/per-mount-typical-1000-16             	     100	     12867 ns/op	     144 B/op	       2 allocs/op
+BenchmarkEmbeddedMountStateLookup/per-mount-typical-10000-16            	     100	    297832 ns/op	     144 B/op	       2 allocs/op
+BenchmarkEmbeddedMountStateLookup/per-mount-large-100-16                	     100	       883.1 ns/op	     144 B/op	       2 allocs/op
+BenchmarkEmbeddedMountStateLookup/per-mount-large-1000-16               	     100	     26014 ns/op	     144 B/op	       2 allocs/op
+BenchmarkEmbeddedMountStateLookup/per-mount-large-10000-16              	     100	    161305 ns/op	     144 B/op	       2 allocs/op
+BenchmarkEmbeddedMountStateLookup/shared-typical-100-16                 	     100	       659.5 ns/op	    1920 B/op	       2 allocs/op
+BenchmarkEmbeddedMountStateLookup/shared-typical-1000-16                	     100	     10371 ns/op	   16512 B/op	       2 allocs/op
+BenchmarkEmbeddedMountStateLookup/shared-typical-10000-16               	     100	    105445 ns/op	  163971 B/op	       2 allocs/op
