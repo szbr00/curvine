@@ -43,6 +43,7 @@ type FuseSupervisor struct {
 func (fm *FuseManager) supervisor() *FuseSupervisor {
 	return &FuseSupervisor{
 		processAliveFn:  fm.processAliveFn,
+		cmdlineFn:       fm.cmdlineFn,
 		listFuseProcsFn: fm.listFuseProcsFn,
 		killPIDFn:       fm.killPIDFn,
 	}

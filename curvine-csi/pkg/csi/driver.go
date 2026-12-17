@@ -61,6 +61,9 @@ type Driver struct {
 	controllerMu    sync.Mutex
 	pvClientFactory func() (*PVClient, error)
 
+	controlMu sync.Mutex
+	control   *hotRestartControlServer
+
 	srv *grpc.Server
 }
 
@@ -308,6 +311,52 @@ func logUnaryInterceptor(ctx context.Context, req interface{}, info *grpc.UnaryS
 	return handler(ctx, req)
 }
 
+func (d *Driver) HotRestartFuse(ctx context.Context, req HotRestartRequest) (HotRestartResult, error) {
+	node, err := d.getNodeServer()
+	if err != nil {
+		res := HotRestartResult{
+			RequestID: req.RequestID,
+			Status:    HotRestartStatusFailed,
+			MountKey:  strings.TrimSpace(req.MountKey),
+			MntPath:   strings.TrimSpace(req.MntPath),
+			ClusterID: strings.TrimSpace(req.ClusterID),
+			ErrorCode: "node_unavailable",
+			Message:   err.Error(),
+		}
+		return res, err
+	}
+	hotRestart, ok := node.(interface {
+		HotRestartFuse(context.Context, HotRestartRequest) (HotRestartResult, error)
+	})
+	if !ok {
+		res := HotRestartResult{
+			RequestID: req.RequestID,
+			Status:    HotRestartStatusFailed,
+			MountKey:  strings.TrimSpace(req.MountKey),
+			MntPath:   strings.TrimSpace(req.MntPath),
+			ClusterID: strings.TrimSpace(req.ClusterID),
+			ErrorCode: "unsupported",
+			Message:   ErrHotRestartUnsupported.Error(),
+		}
+		return res, ErrHotRestartUnsupported
+	}
+	return hotRestart.HotRestartFuse(ctx, req)
+}
+
+func (d *Driver) GetHotRestartOperation(opID string) (HotRestartResult, bool) {
+	node, err := d.getNodeServer()
+	if err != nil {
+		return HotRestartResult{}, false
+	}
+	lookup, ok := node.(interface {
+		HotRestartOperation(string) (HotRestartResult, bool)
+	})
+	if !ok {
+		return HotRestartResult{}, false
+	}
+	return lookup.HotRestartOperation(opID)
+}
+
 func (d *Driver) Run() error {
 	// Generate request ID for log tracking
 	requestID := generateRequestID()
@@ -323,6 +372,28 @@ func (d *Driver) Run() error {
 	if err != nil {
 		klog.Errorf("RequestID: %s, Failed to listen: %v", requestID, err)
 		return err
+	}
+
+	if d.mountMode == mountModeEmbedded {
+		socketPath := ResolveControlSocketPath()
+		control := newHotRestartControlServer(socketPath, d.HotRestartFuse, d.GetHotRestartOperation)
+		if err := control.Start(); err != nil {
+			_ = listener.Close()
+			klog.Errorf("RequestID: %s, Failed to start hot restart control server: %v", requestID, err)
+			return err
+		}
+		d.controlMu.Lock()
+		d.control = control
+		d.controlMu.Unlock()
+		defer func() {
+			d.controlMu.Lock()
+			if d.control == control {
+				d.control = nil
+			}
+			d.controlMu.Unlock()
+			_ = control.Close()
+		}()
+		klog.Infof("RequestID: %s, Hot restart control socket listening at: %s", requestID, socketPath)
 	}
 
 	opts := []grpc.ServerOption{
@@ -341,6 +412,13 @@ func (d *Driver) Run() error {
 // Stop stops the driver gracefully
 func (d *Driver) Stop() {
 	klog.Infof("Stopping driver...")
+	d.controlMu.Lock()
+	control := d.control
+	d.control = nil
+	d.controlMu.Unlock()
+	if control != nil {
+		_ = control.Close()
+	}
 	if d.srv != nil {
 		d.srv.GracefulStop()
 	}

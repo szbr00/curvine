@@ -32,6 +32,14 @@ var (
 )
 
 func main() {
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "hot-restart":
+			os.Exit(csi.RunHotRestartCLI(os.Args[2:], os.Stdout, os.Stderr))
+		case "hot-restart-status":
+			os.Exit(csi.RunHotRestartStatusCLI(os.Args[2:], os.Stdout, os.Stderr))
+		}
+	}
 	flag.Parse()
 	if *version {
 		fmt.Printf("curvine-csi %s\n", csi.GetVersionString())

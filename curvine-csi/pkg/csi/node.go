@@ -59,6 +59,8 @@ type nodeService struct {
 	reconcilerCancel context.CancelFunc
 	reconcilerDone   chan struct{}
 	stopOnce         sync.Once
+
+	hotRestarts hotRestartOperations
 }
 
 func (n *nodeService) lookupVolumeMount(volumeID string) (*MountInfo, bool) {

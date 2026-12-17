@@ -59,12 +59,15 @@ type FuseManager struct {
 	// lazyUnmount detaches the path, tolerating "not mounted".
 	lazyUnmount func(path string) error
 	// Remaining seams isolate /proc and process-control calls from the tests.
-	processAliveFn       func(pid int) bool
-	listFuseProcsFn      func(mntPath string) []fuseProcInfo
-	probeMountRootFn     func(mntPath string) error
-	killPIDFn            func(pid int) error
-	spawnFuseFn          func(context.Context, fuseSpawnRequest) (*FuseProcess, error)
-	exitReconcileTimeout time.Duration
+	processAliveFn         func(pid int) bool
+	listFuseProcsFn        func(mntPath string) []fuseProcInfo
+	cmdlineFn              func(pid int) ([]string, error)
+	signalPIDFn            func(pid int, sig syscall.Signal) error
+	probeMountRootFn       func(mntPath string) error
+	killPIDFn              func(pid int) error
+	spawnFuseFn            func(context.Context, fuseSpawnRequest) (*FuseProcess, error)
+	exitReconcileTimeout   time.Duration
+	hotRestartPollInterval time.Duration
 
 	// Launch readiness polling seams.
 	verifyMountPointFn       func(mntPath string) error
