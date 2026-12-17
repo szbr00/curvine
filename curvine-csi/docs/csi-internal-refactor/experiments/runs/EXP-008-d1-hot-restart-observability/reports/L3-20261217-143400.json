@@ -1,0 +1,70 @@
+{
+  "suite": "L3",
+  "run_id": "20261217-143400",
+  "generated_at": "2026-12-17T14:34:27+0800",
+  "base_fs": "/csi-stability/l3-20261217-143400",
+  "mode": "embedded",
+  "cases": [
+    {
+      "case": "L3-15",
+      "title": "可观测性、状态载体与状态文件清理（D2 编排触发）",
+      "mode": "E/S",
+      "method": "集群集成(D2)",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "baseline V1/P1 running",
+          "ok": true,
+          "defect": true,
+          "detail": "setup={'sc': 'l3-l3-15-v1-20261217-143400', 'pvc': 'pvc-v1', 'pv': {'apiVersion': 'v1', 'kind': 'PersistentVolume', 'metadata': {'annotations': {'pv.kubernetes.io/provisioned-by': 'curvine', 'volume.kubernetes.io/provisioner-deletion-secret-name': '', 'volume.kubernetes.io/provisioner-deletion-secret-namespace': ''}, 'creationTimestamp': '2026-12-17T06:34:12Z', 'finalizers': ['external-provisioner.volume.kubernetes.io/finalizer', 'kubernetes.io/pv-protection'], 'name': 'pvc-9fde2998-6914-43bd-be58-a0800e795b26', 'resourceVersion': '129101', 'uid': 'c5bb2008-a83c-477a-a31f-28f9721bce20'}, 'spec': {'accessModes': ['ReadWriteMany'], 'capacity': {'storage': '1Gi'}, 'claimRef': {'apiVersion': 'v1', 'kind': 'PersistentVolumeClaim', 'name': 'pvc-v1', 'namespace': 'csi-l3-l3-15-20261217-143400', 'resourceVersion': '129076', 'uid': '9fde2998-6914-43bd-be58-a0800e795b26'}, 'csi': {'driver': 'curvine', 'volumeAttributes': {'author': 'curvine.io', 'curvine-path': '/csi-stability/l3-20261217-143400/l3-15/vol/pvc-9fde2998-6914-43bd-be58-a0800e795b26', 'fs-path': '/csi-stability/l3-20261217-143400/l3-15/vol', 'master-addrs': '<node-ip>:8995', 'path-type': 'DirectoryOrCreate', 'storage.kubernetes.io/csiProvisionerIdentity': '1797489221884-9413-curvine'}, 'volumeHandle': '8e9746a4@/csi-stability/l3-20261217-143400/l3-15/vol@pvc-9fde2998-6914-43bd-be58-a0800e795b26'}, 'persistentVolumeReclaimPolicy': 'Delete', 'storageClassName': 'l3-l3-15-v1-20261217-143400', 'volumeMode': 'Filesystem'}, 'status': {'lastPhaseTransitionTime': '2026-12-17T06:34:12Z', 'phase': 'Bound'}}, 'handle': '8e9746a4@/csi-stability/l3-20261217-143400/l3-15/vol@pvc-9fde2998-6914-43bd-be58-a0800e795b26', 'pod': 'pod-v1', 'bound': True, 'running': True, 'entry': {'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/091653c251f79faa117fa9a4576a9a72/fuse-mount', 'fs-path': '/csi-stability/l3-20261217-143400/l3-15/vol', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 24, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/l3-20261217-143400/l3-15/vol@pvc-9fde2998-6914-43bd-be58-a0800e795b26']}, 'mnt': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/091653c251f79faa117fa9a4576a9a72/fuse-mount', 'cluster': '8e9746a4'}"
+        },
+        {
+          "name": "baseline state_dir has no state file before trigger",
+          "ok": true,
+          "defect": true,
+          "detail": "state_files=[]"
+        },
+        {
+          "name": "hot restart succeeds",
+          "ok": true,
+          "defect": true,
+          "detail": "hr={'old_pids': [24], 'old_lines': ['root          24       1  0 06:34 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/l3-20261217-143400/l3-15/vol --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/091653c251f79faa117fa9a4576a9a72/fuse-mount'], 'new': {'ok': True, 'pid': 88, 'line': 'root          88       1  0 06:34 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/l3-20261217-143400/l3-15/vol --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/091653c251f79faa117fa9a4576a9a72/fuse-mount', 'elapsed': 0.14}, 'trigger': 'D1', 'old_pid': 24, 'old_argv': '/opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/l3-20261217-143400/l3-15/vol --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/091653c251f79faa117fa9a4576a9a72/fuse-mount', 'kill': <csi_testlib.Result object at 0x74d87b06dcc0>, 'new_pid': 88, 'new_argv': '/opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/l3-20261217-143400/l3-15/vol --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/091653c251f79faa117fa9a4576a9a72/fuse-mount'}"
+        },
+        {
+          "name": "FUSE process log records persist/reload/restore with mount key context",
+          "ok": true,
+          "defect": true,
+          "detail": "patterns={'persist: task started': True, 'persist: task completed': True, 'reload: new process spawned successfully': True, 'restore: task started': True, 'restore: task completed': True, 'fuse session started running': True}; log_tail=ode_state::persist: 0 dir_handles saved\n2026/12/17 06:34:15.752 INFO fuse_session.rs:897 persist: task completed, path=/tmp/curvine_fuse_state_24_c94ebae86aad1674.data, size=3.7KB, elapsed=0ms\n2026/12/17 06:34:15.752 INFO fuse_session.rs:907 persist: forwarding reload client name 8d8a3d97-bd92-437f-b3f3-a5379c6a0fda to the successor\n2026/12/17 06:34:15.752 INFO common_utils.rs:55 reload: new process spawned successfully\n2026/12/17 06:34:15.760 INFO fuse_session.rs:948 restore: task started, path=/tmp/curvine_fuse_state_24_c94ebae86aad1674.data\n2026/12/17 06:34:15.760 INFO fuse_session.rs:956 restore: read mount fds {11: \"/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/091653c251f79faa117fa9a4576a9a72/fuse-mount\"}\n2026/12/17 06:34:15.760 INFO node_state.rs:1776 node_state::restore: restoring dir_tree\n2026/12/17 06:34:15.760 INFO node_state.rs:1779 node_state::restore: dir_tree 4 restored\n2026/12/17 06:34:15.760 INFO node_state.rs:1792 node_state::restore: restoring file_handles\n2026/12/17 06:34:15.761 INFO node_state.rs:1814 node_state::restore: 1 file_handles restored\n2026/12/17 06:34:15.761 INFO node_state.rs:1825 node_state::restore: restoring dir_handles\n2026/12/17 06:34:15.761 INFO node_state.rs:1841 node_state::restore: 0 dir_handles restored\n2026/12/17 06:34:15.761 INFO node_state.rs:1858 node_state::restore: state restore completed successfully\n2026/12/17 06:34:15.761 INFO fuse_session.rs:992 restore: task completed, file_path=/tmp/curvine_fuse_state_24_c94ebae86aad1674.data, elapsed=0ms\n2026/12/17 06:34:15.761 INFO fuse_session.rs:538 fuse session started running"
+        },
+        {
+          "name": "state_dir state file cleaned after successful restore (no accumulation)",
+          "ok": true,
+          "defect": true,
+          "detail": "state_files=[]"
+        },
+        {
+          "name": "CSI node plugin logs include trigger=D1/requestID/mountKey/volumes/old->new PID/elapsed/result/SIGUSR1",
+          "ok": true,
+          "defect": true,
+          "detail": "issues=[]; csi_log_matches=['I1217 06:34:15.757496       1 fuse_hot_restart_log.go:85] HotRestart: requestID=req-c0f2b653 trigger=D1 mountKey=091653c251f79faa117fa9a4576a9a72 mntPath=/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/091653c251f79faa117fa9a4576a9a72/fuse-mount clusterID=8e9746a4 volumes=8e9746a4@/csi-stability/l3-20261217-143400/l3-15/vol@pvc-9fde2998-6914-43bd-be58-a0800e795b26 oldPID=24 newPID=88 elapsed=129.858µs action=adopt_successor result=completed sig=SIGUSR1']"
+        },
+        {
+          "name": "state carrier fuse-pid calibrated to successor PID",
+          "ok": true,
+          "defect": true,
+          "detail": "secret_fuse_pid=88; new_pid=88; entry={'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/091653c251f79faa117fa9a4576a9a72/fuse-mount', 'fs-path': '/csi-stability/l3-20261217-143400/l3-15/vol', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 88, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/l3-20261217-143400/l3-15/vol@pvc-9fde2998-6914-43bd-be58-a0800e795b26']}"
+        },
+        {
+          "name": "no FUSE-state-file / old process leftovers after restart",
+          "ok": true,
+          "defect": true,
+          "detail": "pids=[88]; files=[]; mid=('3142', 1)"
+        }
+      ],
+      "notes": [
+        "trigger=D1; old_pid=24; new_pid=88; operation_id=None; state_files_before=[]; state_files_after=[]; secret_fuse_pid=88; log_excerpt=12/17 06:34:15.761 INFO node_state.rs:1814 node_state::restore: 1 file_handles restored\n2026/12/17 06:34:15.761 INFO node_state.rs:1825 node_state::restore: restoring dir_handles\n2026/12/17 06:34:15.761 INFO node_state.rs:1841 node_state::restore: 0 dir_handles restored\n2026/12/17 06:34:15.761 INFO node_state.rs:1858 node_state::restore: state restore completed successfully\n2026/12/17 06:34:15.761 INFO fuse_session.rs:992 restore: task completed, file_path=/tmp/curvine_fuse_state_24_c94ebae86aad1674.data, elapsed=0ms\n2026/12/17 06:34:15.761 INFO fuse_session.rs:538 fuse session started running",
+        "duration=21.1s"
+      ]
+    }
+  ]
+}

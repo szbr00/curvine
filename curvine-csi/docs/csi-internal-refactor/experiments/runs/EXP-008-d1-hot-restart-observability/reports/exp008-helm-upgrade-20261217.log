@@ -1,0 +1,31 @@
+==> Linting env/helm/curvine-csi
+[INFO] Chart.yaml: icon is recommended
+
+1 chart(s) linted, 0 chart(s) failed
+Successfully packaged chart and saved it to: env/helm/packages/curvine-csi-0.2.0-alpha.tgz
+Release "curvine-csi" has been upgraded. Happy Helming!
+NAME: curvine-csi
+LAST DEPLOYED: Thu Dec 17 14:33:39 2026
+NAMESPACE: curvine
+STATUS: deployed
+REVISION: 7
+TEST SUITE: None
+NOTES:
+Curvine CSI has been installed.
+
+Release:
+  Name: curvine-csi
+  Namespace: curvine
+  CSI Driver: curvine
+
+Verify the release:
+  kubectl get csidriver curvine
+  kubectl get deployment -n curvine curvine-csi-controller
+  kubectl get daemonset -n curvine curvine-csi-node
+  kubectl get pods -n curvine -l app.kubernetes.io/instance=curvine-csi
+
+Inspect generated service accounts and RBAC:
+  kubectl get sa -n curvine -l app.kubernetes.io/instance=curvine-csi
+  kubectl get clusterrole,clusterrolebinding -l app.kubernetes.io/instance=curvine-csi
+
+Create a StorageClass after the runtime cluster is reachable.

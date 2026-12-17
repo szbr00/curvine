@@ -1,0 +1,15 @@
+=== timestamp ===
+2026-12-17T14:39:49+08:00
+=== secret ===
+{"mounts":[]}
+=== pvc/pv/pods ===
+No resources found
+none
+curvine-csi-controller-6f7c65765b-krmjb   3/3   Running   0     6m11s
+curvine-csi-node-pqmdn                    3/3   Running   0     6m11s
+=== node fuse procs ===
+none
+state_files:
+none
+=== host curvine mounts ===
+0

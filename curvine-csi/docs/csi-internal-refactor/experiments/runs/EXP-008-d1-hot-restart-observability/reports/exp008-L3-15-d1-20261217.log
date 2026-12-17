@@ -1,0 +1,7 @@
+run_id=20261217-143400 base_fs=/csi-stability/l3-20261217-143400 mode=embedded trigger=d1 snapshots=/home/myles/桌面/project/curvine-csi/env/reports/snapshots/20261217-143400
+[L3-15] 可观测性、状态载体与状态文件清理（D2 编排触发） ...
+[L3-15] PASS (21.1s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L3-20261217-143400.md
+report: /home/myles/桌面/project/curvine-csi/env/reports/L3-20261217-143400.md
+summary:
+L3-15: PASS
