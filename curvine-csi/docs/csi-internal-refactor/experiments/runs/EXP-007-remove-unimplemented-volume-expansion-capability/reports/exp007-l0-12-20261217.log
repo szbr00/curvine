@@ -1,0 +1,8 @@
+run_id=20261217-140800 base_fs=/csi-stability/20261217-140800 snapshots=/home/myles/桌面/project/curvine-csi/env/reports/snapshots/20261217-140800
+[L0-12] 能力声明自洽 ...
+[L0-12] PASS (2.8s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261217-140800.md
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261217-140800.md
+
+=== SUMMARY ===
+L0-12: PASS

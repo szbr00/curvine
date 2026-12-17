@@ -24,7 +24,7 @@ curvine-csi 当前的主要脆弱点不是某个单点 bug，而是节点侧把�
 
 ### 2.2 非目标
 
-- 不实现 CSI volume expansion、快照等当前未实现能力（P2-1 另行决策）；
+- 不实现 CSI volume expansion、快照等当前未实现能力；P2-1 已由 EXP-007 决策为移除未实现的 `VolumeExpansion_OFFLINE` 声明，保留 `ControllerExpandVolume`/`NodeExpandVolume` 为 `Unimplemented`；
 - 不要求工作 Pod 在同 Pod 内自动恢复（B1 口径）；
 - 不改变 standalone 生命周期模型，不新增 standalone 能力；
 - 不引入新的外部数据库、消息队列或常驻代理；

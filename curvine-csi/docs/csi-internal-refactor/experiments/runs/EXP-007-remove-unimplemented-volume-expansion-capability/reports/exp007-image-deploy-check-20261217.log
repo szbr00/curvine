@@ -1,0 +1,28 @@
+=== timestamp ===
+2026-12-17T14:15:32+08:00
+=== helm release ===
+[{"name":"curvine-csi","namespace":"curvine","revision":"6","updated":"2026-12-17 14:07:53.470306375 +0800 CST","status":"deployed","chart":"curvine-csi-0.2.0-alpha","app_version":"0.2.0-alpha"}]
+=== pods ===
+curvine-csi-controller-5bdff7997b-mv592   true,true,true   Running   127.0.0.1:5000/curvine-test/runtime:c67bcba7-r11   127.0.0.1:5000/curvine-test/runtime@sha256:e235f13979205948d21a417445e26b6ff12644054bfc4e91c0ee50f9590b8534
+curvine-csi-node-dmh8f                    true,true,true   Running   127.0.0.1:5000/curvine-test/runtime:c67bcba7-r11   127.0.0.1:5000/curvine-test/runtime@sha256:e235f13979205948d21a417445e26b6ff12644054bfc4e91c0ee50f9590b8534
+=== node plugin version ===
+pod=curvine-csi-node-dmh8f
+{
+  "component": "csi",
+  "release_version": "dev-test",
+  "git_commit": "08b07d9",
+  "git_tag": "",
+  "git_branch": "exp/csi-internal-refactor",
+  "protocol_version": 1,
+  "min_protocol_version": 1,
+  "capabilities": []
+}
+=== capability smoke via L0-12 ===
+run_id=20261217-140800 base_fs=/csi-stability/20261217-140800 snapshots=/home/myles/桌面/project/curvine-csi/env/reports/snapshots/20261217-140800
+[L0-12] 能力声明自洽 ...
+[L0-12] PASS (2.8s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261217-140800.md
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261217-140800.md
+
+=== SUMMARY ===
+L0-12: PASS

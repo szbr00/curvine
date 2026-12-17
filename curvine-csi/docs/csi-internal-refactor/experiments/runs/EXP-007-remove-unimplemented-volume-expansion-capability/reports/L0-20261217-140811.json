@@ -1,0 +1,629 @@
+{
+  "run_id": "20261217-140811",
+  "generated_at": "2026-12-17T14:15:08+0800",
+  "base_fs": "/csi-stability/20261217-140811",
+  "mode": "embedded",
+  "cases": [
+    {
+      "case": "L0-01",
+      "title": "StorageClass 参数校验",
+      "mode": "C",
+      "method": "集群集成",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "invalid SC params rejected and PVC stays Pending without PV/dir",
+          "ok": true,
+          "defect": true,
+          "detail": "missing-master: phase=Pending, pv=False, residual=False, event=ProvisioningFailed PersistentVolumeClaim/pvc-missing-master: failed to provision volume with StorageClass \"l0-l0-01-missing-master-20261217-140811\": rpc error: ; bad-master: phase=Pending, pv=False, residual=False, event=ProvisioningFailed PersistentVolumeClaim/pvc-bad-master: failed to provision volume with StorageClass \"l0-l0-01-bad-master-20261217-140811\": rpc error: code = I; bad-pathtype: phase=Pending, pv=False, residual=False, event=ProvisioningFailed PersistentVolumeClaim/pvc-bad-pathtype: failed to provision volume with StorageClass \"l0-l0-01-bad-pathtype-20261217-140811\": rpc error: code; rel-path: phase=Pending, pv=False, residual=False, event=ProvisioningFailed PersistentVolumeClaim/pvc-rel-path: failed to provision volume with StorageClass \"l0-l0-01-rel-path-20261217-140811\": rpc error: code = Inval; dotdot: phase=Pending, pv=False, residual=False, event=ProvisioningFailed PersistentVolumeClaim/pvc-dotdot: failed to provision volume with StorageClass \"l0-l0-01-dotdot-20261217-140811\": rpc error: code = InvalidAr; at-sign: phase=Pending, pv=False, residual=False, event=ProvisioningFailed PersistentVolumeClaim/pvc-at-sign: failed to provision volume with StorageClass \"l0-l0-01-at-sign-20261217-140811\": rpc error: code = Invalid"
+        },
+        {
+          "name": "no Curvine directory created under test base",
+          "ok": true,
+          "defect": true,
+          "detail": "/csi-stability/20261217-140811/l0-01 exists=False"
+        },
+        {
+          "name": "controller logs contain requestID and rejection reason",
+          "ok": true,
+          "defect": true,
+          "detail": "requestID/error lines present"
+        }
+      ],
+      "notes": [
+        "duration=25.2s"
+      ]
+    },
+    {
+      "case": "L0-02",
+      "title": "保留键、拒绝键与屏蔽键",
+      "mode": "C/E/S",
+      "method": "集群集成 + Go 契约",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "SC mnt-path rejected with PVC Pending",
+          "ok": true,
+          "defect": true,
+          "detail": "ProvisioningFailed PersistentVolumeClaim/pvc-mnt: failed to provision volume with StorageClass \"l0-l0-02-mntpath-20261217-140811\": rpc error: code = InvalidArgument desc = Parameter \"mnt-path\" is not allowed on StorageClass or PV"
+        },
+        {
+          "name": "SC mnt-path creates no Curvine directory",
+          "ok": true,
+          "defect": true,
+          "detail": "/csi-stability/20261217-140811/l0-02/mntpath exists=False"
+        },
+        {
+          "name": "csi.storage.k8s.io/ephemeral key is rejected before mount/no dir created",
+          "ok": true,
+          "defect": true,
+          "detail": "ExternalProvisioning PersistentVolumeClaim/pvc-ephemeral: Waiting for a volume to be created either by the external provisioner 'curvine' or manually by the system administrator. If volume creation is delayed, please verify that the provisioner is running and correctly registered."
+        },
+        {
+          "name": "SC with storage.kubernetes.io key still provisions",
+          "ok": true,
+          "defect": true,
+          "detail": "phase=Bound, event=ExternalProvisioning PersistentVolumeClaim/pvc-ephemeral: Waiting for a volume to be created either by the external provisioner 'curvine' or manually by the system administrator. If volume creation is delayed, please verify that the provisioner is running and correctly registered.\nExternalProvisioni"
+        },
+        {
+          "name": "pod using SC with K8s-internal keys mounts",
+          "ok": true,
+          "defect": true,
+          "detail": "Scheduled Pod/pod-deny: Successfully assigned csi-l0-l0-02-20261217-140811/pod-deny to myles-thinkcentre-m930t-n000\nExternalProvisioning PersistentVolumeClaim/pvc-mnt: Waiting for a volume to be created either by the external provisioner 'curvine' or manually by the system administrator. If volume c"
+        },
+        {
+          "name": "FUSE argv filters denied/injected keys and does not passthrough reserved keys",
+          "ok": true,
+          "defect": true,
+          "detail": "argv=root         128       1  0 06:09 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/20261217-140811/l0-02/deny --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/990d14ee4b9a6b5ea87f8b351b959159/fuse-mount --io-threads 2; volAttrs={'storage.kubernetes.io/l0-probe': 'x', 'io-threads': '2'}"
+        },
+        {
+          "name": "static PV mnt-path rejected at NodeStage without FUSE/mount",
+          "ok": true,
+          "defect": true,
+          "detail": "event=FailedMount Pod/pod-static-mnt: MountVolume.MountDevice failed for volume \"l0-l0-02-static-mnt-20261217-140811\" : rpc error: code = InvalidArgument desc = Parameter \"mnt-path\" is not allowed on StorageClass or PV; fuse=[]"
+        },
+        {
+          "name": "NodeStage rejects mnt-path in publishContext (InvalidArgument)",
+          "ok": true,
+          "defect": true,
+          "detail": "{\"code\": \"InvalidArgument\", \"message\": \"rpc error: code = InvalidArgument desc = Parameter \\\"mnt-path\\\" is not allowed on StorageClass or PV\", \"ok\": false}"
+        },
+        {
+          "name": "NodePublish rejects mnt-path in publishContext (InvalidArgument)",
+          "ok": true,
+          "defect": true,
+          "detail": "{\"code\": \"InvalidArgument\", \"message\": \"rpc error: code = InvalidArgument desc = Parameter \\\"mnt-path\\\" is not allowed on StorageClass or PV\", \"ok\": false}"
+        },
+        {
+          "name": "NodePublish with staged volume rejects mnt-path in publishContext (InvalidArgument)",
+          "ok": true,
+          "defect": true,
+          "detail": "{\"code\": \"InvalidArgument\", \"message\": \"rpc error: code = InvalidArgument desc = Parameter \\\"mnt-path\\\" is not allowed on StorageClass or PV\", \"ok\": false}"
+        }
+      ],
+      "notes": [
+        "duration=31.9s"
+      ]
+    },
+    {
+      "case": "L0-03",
+      "title": "FUSE/client 参数透传与非法参数",
+      "mode": "C/E/S",
+      "method": "集群集成 + Go 契约",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "legal passthrough params stored in PV volumeAttributes",
+          "ok": true,
+          "defect": true,
+          "detail": "volAttrs keys=['attr-timeout', 'author', 'curvine-path', 'entry-timeout', 'fs-path', 'io-threads', 'master-addrs', 'path-type', 'storage.kubernetes.io/csiProvisionerIdentity']"
+        },
+        {
+          "name": "pod mounts with legal FUSE params",
+          "ok": true,
+          "defect": true,
+          "detail": "Scheduled Pod/pod-legal: Successfully assigned csi-l0-l0-03-20261217-140811/pod-legal to myles-thinkcentre-m930t-n000\nProvisioning PersistentVolumeClaim/pvc-legal: External provisioner is provisioning volume for claim \"csi-l0-l0-03-20261217-140811/pvc-legal\"\nExternalProvisioning PersistentVolumeClai"
+        },
+        {
+          "name": "FUSE argv uses --key value in sorted key order",
+          "ok": true,
+          "defect": true,
+          "detail": "root         285       1  0 06:09 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/20261217-140811/l0-03/legal --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/350943c0f4b07510945f5af87f582edc/fuse-mount --attr-timeout 1s --entry-timeout 500ms --io-threads 4"
+        },
+        {
+          "name": "data written through legal mount",
+          "ok": true,
+          "defect": true,
+          "detail": "ok"
+        },
+        {
+          "name": "invalid SC param bad-io rejected before directory creation",
+          "ok": true,
+          "defect": true,
+          "detail": "phase=Pending, dir=False, event=ProvisioningFailed PersistentVolumeClaim/pvc-bad-io: failed to provision volume with StorageClass \"l0-l0-03-bad-io-20261217-140811\": rpc error: code = InvalidArgument desc = invalid fuse configuration: error: invalid val"
+        },
+        {
+          "name": "invalid SC param bad-ttl rejected before directory creation",
+          "ok": true,
+          "defect": true,
+          "detail": "phase=Pending, dir=False, event=ProvisioningFailed PersistentVolumeClaim/pvc-bad-ttl: failed to provision volume with StorageClass \"l0-l0-03-bad-ttl-20261217-140811\": rpc error: code = InvalidArgument desc = invalid fuse configuration: error: invalid v"
+        },
+        {
+          "name": "static PV invalid param rejected at NodeStage, no mount/FUSE",
+          "ok": true,
+          "defect": true,
+          "detail": "event=FailedMount Pod/pod-static-bad: MountVolume.MountDevice failed for volume \"l0-l0-03-bad-param-20261217-140811\" : rpc error: code = InvalidArgument desc = invalid fuse configuration: error: invalid value 'abc' for '--io-threads <io_threads>': invalid digit found in string |  | For more information, try '; fuse=[]"
+        },
+        {
+          "name": "node logs keep stderr reason for static PV validation",
+          "ok": true,
+          "defect": true,
+          "detail": "found validate-config error in node logs"
+        }
+      ],
+      "notes": [
+        "duration=28.8s"
+      ]
+    },
+    {
+      "case": "L0-04",
+      "title": "参数分桶与 mountKey 共享/隔离",
+      "mode": "E/S",
+      "method": "集群集成",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "V1/V2/V3 pods all Running",
+          "ok": true,
+          "defect": true,
+          "detail": " \"127.0.0.1:5000/test/alpine:latest\" already present on machine and can be accessed by the pod\nStarted Pod/pod-v2: Container started\nCreated Pod/pod-v2: Container created\nProvisioningSucceeded PersistentVolumeClaim/pvc-v3: Successfully provisioned volume pvc-0071a206-8d97-4a2c-bd20-5b2aad88be09\nStarted Pod/pod-v3: Container started\nCreated Pod/pod-v3: Container created\nPulled Pod/pod-v3: Container image \"127.0.0.1:5000/test/alpine:latest\" already present on machine and can be accessed by the pod"
+        },
+        {
+          "name": "V1/V2 share same mountKey/mntPath and one FUSE mount",
+          "ok": true,
+          "defect": true,
+          "detail": "m1={'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/<mount-key-hash-1>/fuse-mount', 'fs-path': '/csi-stability/20261217-140811/l0-04/shared', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 328, 'ref-count': 2, 'volumes': ['8e9746a4@/csi-stability/20261217-140811/l0-04/shared@pvc-c98589c7-62aa-453f-9c61-d057ca33e727', '8e9746a4@/csi-stability/20261217-140811/l0-04/shared@pvc-21c81388-4680-4978-a342-bd25989daff2']}; m2={'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/<mount-key-hash-1>/fuse-mount', 'fs-path': '/csi-stability/20261217-140811/l0-04/shared', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 328, 'ref-count': 2, 'volumes': ['8e9746a4@/csi-stability/20261217-140811/l0-04/shared@pvc-c98589c7-62aa-453f-9c61-d057ca33e727', '8e9746a4@/csi-stability/20261217-140811/l0-04/shared@pvc-21c81388-4680-4978-a342-bd25989daff2']}"
+        },
+        {
+          "name": "V3 gets distinct mountKey/mntPath",
+          "ok": true,
+          "defect": true,
+          "detail": "m1.path=/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/<mount-key-hash-1>/fuse-mount; m3.path=/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/<mount-key-hash-2>/fuse-mount"
+        },
+        {
+          "name": "exactly two FUSE processes (shared V1/V2 + V3)",
+          "ok": true,
+          "defect": true,
+          "detail": "procs=['root         328       1  0 06:10 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/20261217-140811/l0-04/shared --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/<mount-key-hash-1>/fuse-mount', 'root         367       1  0 06:10 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/20261217-140811/l0-04/shared --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/<mount-key-hash-2>/fuse-mount --entry-timeout 500ms']"
+        },
+        {
+          "name": "P1 and P3 write through shared/independent mounts",
+          "ok": true,
+          "defect": true,
+          "detail": "p1=from-v1; p3=from-v3"
+        },
+        {
+          "name": "both files exist under their per-PVC Curvine directories",
+          "ok": true,
+          "defect": true,
+          "detail": "v1file=True, v3file=True"
+        },
+        {
+          "name": "deleting V1/P1 does not affect V2 read/write",
+          "ok": true,
+          "defect": true,
+          "detail": "still-v2"
+        },
+        {
+          "name": "shared FUSE stays after deleting first volume/V3 FUSE unaffected",
+          "ok": true,
+          "defect": true,
+          "detail": "procs=['root         328       1  0 06:10 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/20261217-140811/l0-04/shared --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/<mount-key-hash-1>/fuse-mount', 'root         367       1  0 06:10 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/20261217-140811/l0-04/shared --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/<mount-key-hash-2>/fuse-mount --entry-timeout 500ms']"
+        },
+        {
+          "name": "V3 remains usable after V1/V2 deleted",
+          "ok": true,
+          "defect": true,
+          "detail": "from-v3"
+        },
+        {
+          "name": "shared FUSE stopped when last shared volume released, V3 FUSE remains",
+          "ok": true,
+          "defect": true,
+          "detail": "procs=['root         367       1  0 06:10 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/20261217-140811/l0-04/shared --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/<mount-key-hash-2>/fuse-mount --entry-timeout 500ms']"
+        },
+        {
+          "name": "all deleted: FUSE/mounts state cleared",
+          "ok": true,
+          "defect": true,
+          "detail": "procs=[]; state_entries=[]"
+        }
+      ],
+      "notes": [
+        "P2 /data view after P1 write: total 8 | drwxr-xr-x    2 root     root          4096 Dec 17 06:10 . | drwxr-xr-x    1 root     root          4096 Dec 17 06:10 .. | cat: can't open '/data/shared.txt': No such file or directory (动态卷按 PVC 挂载 <fs-path>/<pv-name> 子目录；共享的是 FUSE 挂载而非同一目录)",
+        "duration=42.0s"
+      ]
+    },
+    {
+      "case": "L0-05",
+      "title": "path-type 语义",
+      "mode": "C",
+      "method": "集群集成",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "Directory path-type with missing fs-path stays Pending and creates no dir",
+          "ok": true,
+          "defect": true,
+          "detail": "phase=Pending, dir=False, event=ProvisioningFailed PersistentVolumeClaim/pvc-missing: failed to provision volume with StorageClass \"l0-l0-05-dir-missing-20261217-140811\": rpc error: code = InvalidArgument desc = Directory type requires existing fs-path, but fs-path /csi-stability/2"
+        },
+        {
+          "name": "Directory path-type with existing fs-path but missing target dir rejected without extra dirs",
+          "ok": true,
+          "defect": true,
+          "detail": "phase=Pending, children=[], event=ProvisioningFailed PersistentVolumeClaim/pvc-exist: failed to provision volume with StorageClass \"l0-l0-05-dir-exist-20261217-140811\": rpc error: code = InvalidArgument desc = Directory type requires existing path, but path /csi-stability/20261217-14"
+        },
+        {
+          "name": "DirectoryOrCreate creates fs-path and <fs-path>/<pv-name>",
+          "ok": true,
+          "defect": true,
+          "detail": "bound=True, pv=pvc-e579560a-42a6-4f34-8bef-01a0493e231a, children=['/csi-stability/20261217-140811/l0-05/doc-create/pvc-e579560a-42a6-4f34-8bef-01a0493e231a']"
+        },
+        {
+          "name": "no unexpected sibling directories created",
+          "ok": true,
+          "defect": true,
+          "detail": "children=['/csi-stability/20261217-140811/l0-05/dir-exist', '/csi-stability/20261217-140811/l0-05/doc-create']"
+        }
+      ],
+      "notes": [
+        "duration=31.2s"
+      ]
+    },
+    {
+      "case": "L0-06",
+      "title": "静态卷挂载与路径校验",
+      "mode": "E/S",
+      "method": "集群集成",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "valid static PV mounts and pod Running",
+          "ok": true,
+          "defect": true,
+          "detail": "Scheduled Pod/pod-static-good: Successfully assigned csi-l0-l0-06-20261217-140811/pod-static-good to myles-thinkcentre-m930t-n000\nPulled Pod/pod-static-good: Container image \"127.0.0.1:5000/test/alpine:latest\" already present on machine and can be accessed by the pod\nCreated Pod/pod-static-good: Container created\nStarted Pod/pod-static-good: Container started"
+        },
+        {
+          "name": "valid static volume RW works and data lands in specified Curvine dir",
+          "ok": true,
+          "defect": true,
+          "detail": "cli_exists=True"
+        },
+        {
+          "name": "static PV cleanup after pod deletion removes state and FUSE",
+          "ok": true,
+          "defect": true,
+          "detail": "no residual state/FUSE"
+        },
+        {
+          "name": "out-of-bound curvine-path rejected at NodeStage with no mount/FUSE",
+          "ok": true,
+          "defect": true,
+          "detail": "event=FailedMount Pod/pod-static-oob: MountVolume.MountDevice failed for volume \"l0-l0-06-oob-20261217-140811\" : rpc error: code = InvalidArgument desc = curvine-path /csi-stability/20261217-140811/l0-06/other-dir does not match fs-path /csi-stability/20261217-140811/l0-06/root2: path /csi-stability/20261; fuse_before=0, fuse_after=0"
+        },
+        {
+          "name": "static PV missing master-addrs rejected with clear error and no residue",
+          "ok": true,
+          "defect": true,
+          "detail": "event=FailedMount Pod/pod-static-nomaster: MountVolume.MountDevice failed for volume \"l0-l0-06-nomaster-20261217-140811\" : rpc error: code = InvalidArgument desc = master-addrs parameter is required; fuse=[]"
+        }
+      ],
+      "notes": [
+        "duration=15.3s"
+      ]
+    },
+    {
+      "case": "L0-07",
+      "title": "读写模式与数据完整性",
+      "mode": "E/S",
+      "method": "集群集成",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "RWX PVC bound",
+          "ok": true,
+          "defect": true,
+          "detail": "external provisioner 'curvine' or manually by the system administrator. If volume creation is delayed, please verify that the provisioner is running and correctly registered.\nProvisioningSucceeded PersistentVolumeClaim/pvc-rwx: Successfully provisioned volume pvc-9012095b-f33b-4e5c-8a16-695c0592cc7c"
+        },
+        {
+          "name": "two pods simultaneously Running on RWX volume",
+          "ok": true,
+          "defect": true,
+          "detail": "led Pod/pod-a: Container image \"127.0.0.1:5000/test/alpine:latest\" already present on machine and can be accessed by the pod\nCreated Pod/pod-a: Container created\nStarted Pod/pod-a: Container started\nPulled Pod/pod-b: Container image \"127.0.0.1:5000/test/alpine:latest\" already present on machine and can be accessed by the pod\nCreated Pod/pod-b: Container created\nStarted Pod/pod-b: Container started"
+        },
+        {
+          "name": "concurrent writes from two pods succeed",
+          "ok": true,
+          "defect": true,
+          "detail": "a=; b="
+        },
+        {
+          "name": "cross-pod reads/checksums match for concurrent writes",
+          "ok": true,
+          "defect": true,
+          "detail": "a=verified; b=verified"
+        },
+        {
+          "name": "read-only mount rejects writes and preserves data",
+          "ok": true,
+          "defect": true,
+          "detail": "write_rc=1, write_out=sh: line 0: can't create /data/ro-write.txt: Read-only file system\ncommand terminated with exit code 1, read=a-1"
+        },
+        {
+          "name": "failed read-only write did not create file",
+          "ok": true,
+          "defect": true,
+          "detail": "intact"
+        },
+        {
+          "name": "pod recreated on same PVC sees previously written data",
+          "ok": true,
+          "defect": true,
+          "detail": "a-20\nb-20"
+        },
+        {
+          "name": "state carrier matches actual mount (ref-count/volumes/FUSE)",
+          "ok": true,
+          "defect": true,
+          "detail": "entry={'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/26c011cc7fe3c1a0ab14d7d24e19f172/fuse-mount', 'fs-path': '/csi-stability/20261217-140811/l0-07/data', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 626, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/20261217-140811/l0-07/data@pvc-9012095b-f33b-4e5c-8a16-695c0592cc7c']}; procs=['root         626       1  0 06:12 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/20261217-140811/l0-07/data --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/26c011cc7fe3c1a0ab14d7d24e19f172/fuse-mount']"
+        }
+      ],
+      "notes": [
+        "duration=22.0s"
+      ]
+    },
+    {
+      "case": "L0-08",
+      "title": "DeleteVolume 幂等与安全拒绝",
+      "mode": "C",
+      "method": "集群集成 + Go 契约",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "two dynamic PVCs provisioned with separate Curvine dirs",
+          "ok": true,
+          "defect": true,
+          "detail": "a=pvc-a0780015-7918-42c2-94c4-e515f0fec011, b=pvc-b847ba45-c88d-4c0f-977e-74213e982cab"
+        },
+        {
+          "name": "normal DeleteVolume removes target PV and Curvine dir only",
+          "ok": true,
+          "defect": true,
+          "detail": "pv_gone=True, a_dir=False, b_dir=True, sibling=True"
+        },
+        {
+          "name": "DeleteVolume is idempotent when directory already absent",
+          "ok": true,
+          "defect": true,
+          "detail": "pv=pvc-119c9786-5a85-47a3-a538-047a2e490b76, gone=True, leftover="
+        },
+        {
+          "name": "DeleteVolume refuses curvine-path=/ and PV is not deleted",
+          "ok": true,
+          "defect": true,
+          "detail": "ctrl_refused=True; pv_alive=True; log=['E1217 06:13:23.889658       1 controller.go:275] RequestID: req-168a5a05, Refusing to delete root path for volume static-root-20261217-140811']"
+        },
+        {
+          "name": "DeleteVolume without master-addrs returns retryable error and does not delete dir/PV",
+          "ok": true,
+          "defect": true,
+          "detail": "ctrl_refused=True; pv_alive=True; dir=True; log=['E1217 06:13:22.592130       1 controller.go:264] RequestID: req-a1581844, Cannot determine master-addrs for volumeId 8e9746a4@/csi-stability/20261217-140811/l0-08/data@pvc-119c9786-5a85-47a3-a538-047a2e490b76, refusing to report deletion success', 'E1217 06:13:24.849118       1 controller.go:264] RequestID: req-742a439a, Cannot determine master-addrs for volumeId static-nomaster-del-20261217-140811, refusing to report deletion success']"
+        }
+      ],
+      "notes": [
+        "duration=47.8s"
+      ]
+    },
+    {
+      "case": "L0-09",
+      "title": "CreateVolume 幂等",
+      "mode": "C",
+      "method": "集群集成 + Go 契约",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "CreateVolume same name twice returns identical volumeHandle/volumeContext",
+          "ok": true,
+          "defect": true,
+          "detail": "r1={\"capacity_bytes\": 1073741824, \"ok\": true, \"volume_context\": {\"author\": \"curvine.io\", \"curvine-path\": \"/csi-stability/20261217-140811/l0-09/probe/l0-09-vol-20261217-140811\", \"fs-path\": \"/csi-stability/20261217-140811/l0-09/probe\", \"master-addrs\": \"<node-ip>:8995\", \"path-type\": \"DirectoryOrCreate\"}, \"volume_id\": \"8e9746a4@/csi-stability/20261217-140811/l0-09/probe@l0-09-vol-20261217-140811\"}; r2={\"capacity_bytes\": 1073741824, \"ok\": true, \"volume_context\": {\"author\": \"curvine.io\", \"curvine-path\": \"/csi-stability/20261217-140811/l0-09/probe/l0-09-vol-20261217-140811\", \"fs-path\": \"/csi-stability/20261217-140811/l0-09/probe\", \"master-addrs\": \"<node-ip>:8995\", \"path-type\": \"DirectoryOrCreate\""
+        },
+        {
+          "name": "idempotent CreateVolume leaves exactly one directory",
+          "ok": true,
+          "defect": true,
+          "detail": "children=['/csi-stability/20261217-140811/l0-09/probe/l0-09-vol-20261217-140811']"
+        },
+        {
+          "name": "Directory mode CreateVolume succeeds when target dir exists and is idempotent",
+          "ok": true,
+          "defect": true,
+          "detail": "r3={\"capacity_bytes\": 1073741824, \"ok\": true, \"volume_context\": {\"author\": \"curvine.io\", \"curvine-path\": \"/csi-stability/20261217-140811/l0-09/dir-existing/l0-09-existing-20261217-140811\", \"fs-path\": \"/csi-stability/20261217-140811/l0-09/dir-existing\", \"master-addrs\": \"<node-ip>:8995\", \"path-type\": \"Directory\"}, \"volume_id\": \"8e9746a4@/csi-stability/20261217-140811/l0-09/dir-existing@l0-09-existin; r4={\"capacity_bytes\": 1073741824, \"ok\": true, \"volume_context\": {\"author\": \"curvine.io\", \"curvine-path\": \"/csi-stability/20261217-140811/l0-09/dir-existing/l0-09-existing-20261217-140811\", \"fs-path\": \"/csi-stability/20261217-140811/l0-09/dir-existing\", ; children=['/csi-stability/20261217-140811/l0-09/dir-existing/l0-09-existing-20261217-140811']"
+        }
+      ],
+      "notes": [
+        "duration=15.5s"
+      ]
+    },
+    {
+      "case": "L0-10",
+      "title": "Node RPC 幂等与卸载清理",
+      "mode": "E/S",
+      "method": "集群集成 + Go 契约",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "repeated NodeStage both succeed and create one FUSE mount",
+          "ok": true,
+          "defect": true,
+          "detail": "s1={\"ok\": true}; s2={\"ok\": true}; procs=['root         748       1  1 06:14 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/20261217-140811/l0-10/fs1 --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/d03aba6c63f97531dd98871bd888f6b8/fuse-mount']"
+        },
+        {
+          "name": "repeated NodePublish succeeds without duplicate state/refcount",
+          "ok": true,
+          "defect": true,
+          "detail": "p1={\"ok\": true}; p2={\"ok\": true}; entry={'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/d03aba6c63f97531dd98871bd888f6b8/fuse-mount', 'fs-path': '/csi-stability/20261217-140811/l0-10/fs1', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 748, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/20261217-140811/l0-10/fs1@vol1']}"
+        },
+        {
+          "name": "repeated NodeUnpublish succeeds and leaves volume ref intact",
+          "ok": true,
+          "defect": true,
+          "detail": "u1={\"ok\": true}; u2={\"ok\": true}"
+        },
+        {
+          "name": "NodeUnpublish for non-mounted target is idempotent success",
+          "ok": true,
+          "defect": true,
+          "detail": "{\"ok\": true}"
+        },
+        {
+          "name": "repeated NodeUnstage idempotent, last reference cleanup removes FUSE/state",
+          "ok": true,
+          "defect": true,
+          "detail": "us1={\"ok\": true}; us2={\"ok\": true}; entry=None; procs=[]"
+        },
+        {
+          "name": "NodeUnstage without mount is idempotent success",
+          "ok": true,
+          "defect": true,
+          "detail": "{\"ok\": true}"
+        },
+        {
+          "name": "two mountKeys under same cluster-id coexist",
+          "ok": true,
+          "defect": true,
+          "detail": "procs=['root        1020       1  0 06:14 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/20261217-140811/l0-10/fs1 --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/d03aba6c63f97531dd98871bd888f6b8/fuse-mount', 'root         952       1  0 06:14 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/20261217-140811/l0-10/fs2 --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/e31445e2c859238c3faa7bea74bab6ba/fuse-mount']; p1b={\"ok\": true}"
+        },
+        {
+          "name": "Unstage one mountKey does not remove/stop other mount under same cluster-id",
+          "ok": true,
+          "defect": true,
+          "detail": "vid2_entry={'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/e31445e2c859238c3faa7bea74bab6ba/fuse-mount', 'fs-path': '/csi-stability/20261217-140811/l0-10/fs2', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 952, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/20261217-140811/l0-10/fs2@vol2']}; fs1_procs=[]; fs2_procs=['root         952       1  0 06:14 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/20261217-140811/l0-10/fs2 --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/e31445e2c859238c3faa7bea74bab6ba/fuse-mount']"
+        }
+      ],
+      "notes": [
+        "Q-03 日志证据：NodeUnstage(vid1) 命中同 cluster-id 的 fs2 mount 后因 fs-path 不匹配直接跳过清理（node.go:227），随后返回 success",
+        "duration=21.4s"
+      ]
+    },
+    {
+      "case": "L0-11",
+      "title": "状态载体基线一致性",
+      "mode": "E/S",
+      "method": "集群集成",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "state carrier is valid JSON at baseline",
+          "ok": true,
+          "defect": true,
+          "detail": "exists=True, raw={\"mounts\":[]}"
+        },
+        {
+          "name": "mounted state setup",
+          "ok": true,
+          "defect": true,
+          "detail": "im/pvc-state: Successfully provisioned volume pvc-161e5627-9499-4c0a-a403-5f08bd969aec\nPulled Pod/pod-state: Container image \"127.0.0.1:5000/test/alpine:latest\" already present on machine and can be accessed by the pod\nCreated Pod/pod-state: Container created\nStarted Pod/pod-state: Container started"
+        },
+        {
+          "name": "state JSON fields match PV/mountinfo/FUSE",
+          "ok": true,
+          "defect": true,
+          "detail": "mode=embedded; entry={'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/c0c427a076de69f00c8256ef903e857e/fuse-mount', 'fs-path': '/csi-stability/20261217-140811/l0-11/data', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 1205, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/20261217-140811/l0-11/data@pvc-161e5627-9499-4c0a-a403-5f08bd969aec']}; fuse_pid=1205; mountinfo_matches=True"
+        },
+        {
+          "name": "node plugin restarts and becomes Ready",
+          "ok": true,
+          "defect": true,
+          "detail": "old=curvine-csi-node-rrsqd; pods=curvine-csi-node-dmh8f curvine-csi-node-rrsqd"
+        },
+        {
+          "name": "state reload after node restart preserves volume reference without duplicate/panic",
+          "ok": true,
+          "defect": true,
+          "detail": "mode=embedded; entries=[{'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/c0c427a076de69f00c8256ef903e857e/fuse-mount', 'fs-path': '/csi-stability/20261217-140811/l0-11/data', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 0, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/20261217-140811/l0-11/data@pvc-161e5627-9499-4c0a-a403-5f08bd969aec']}]; loaded_log=True; invalidated_log=True; standalone_recovered=False"
+        },
+        {
+          "name": "node logs show state reload and PID invalidation for embedded",
+          "ok": true,
+          "defect": true,
+          "detail": "loaded=True, invalidated=True"
+        },
+        {
+          "name": "cleanup after node restart removes state and FUSE",
+          "ok": true,
+          "defect": true,
+          "detail": "mode=embedded; entries=[]; procs=[]"
+        }
+      ],
+      "notes": [
+        "embedded 模式下重启 node 插件会随容器终止 FUSE 子进程；状态重载后将 FUSE PID 清零并由后续 NodePublish 走 restage",
+        "duration=26.5s"
+      ]
+    },
+    {
+      "case": "L0-12",
+      "title": "能力声明自洽",
+      "mode": "C",
+      "method": "集群集成（gRPC）",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "identity Probe succeeds",
+          "ok": true,
+          "defect": true,
+          "detail": "{\"ok\": true, \"ready\": true, \"response\": \"\"}"
+        },
+        {
+          "name": "NodeGetInfo returns node id",
+          "ok": true,
+          "defect": true,
+          "detail": "{\"max_volumes_per_node\": 0, \"node_id\": \"myles-thinkcentre-m930t-n000\", \"ok\": true}"
+        },
+        {
+          "name": "plugin declares CONTROLLER_SERVICE",
+          "ok": true,
+          "defect": true,
+          "detail": "plugin_capabilities=['SERVICE_CONTROLLER_SERVICE']"
+        },
+        {
+          "name": "plugin does not declare volume expansion capability",
+          "ok": true,
+          "defect": true,
+          "detail": "plugin_capabilities=['SERVICE_CONTROLLER_SERVICE']"
+        },
+        {
+          "name": "controller capabilities match implemented RPCs",
+          "ok": true,
+          "defect": true,
+          "detail": "controller_capabilities=['CREATE_DELETE_VOLUME']"
+        },
+        {
+          "name": "node capabilities declare STAGE_UNSTAGE_VOLUME",
+          "ok": true,
+          "defect": true,
+          "detail": "node_capabilities=['STAGE_UNSTAGE_VOLUME']"
+        },
+        {
+          "name": "Expand RPCs stay Unimplemented and match undeclared expansion capability",
+          "ok": true,
+          "defect": true,
+          "detail": "controller-expand={\"code\": \"Unimplemented\", \"message\": \"rpc error: code = Unimplemented desc = \", \"ok\": false}; node-expand={\"code\": \"Unimplemented\", \"message\": \"rpc error: code = Unimplemented desc = NodeExpandVolume not implemented\", \"ok\": false}"
+        }
+      ],
+      "notes": [
+        "duration=2.6s"
+      ]
+    }
+  ]
+}

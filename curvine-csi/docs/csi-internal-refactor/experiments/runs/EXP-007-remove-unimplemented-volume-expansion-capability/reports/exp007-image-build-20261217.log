@@ -1,0 +1,7 @@
+rootfs assembled: 207M, tar: 207M
+sha256:e235f1397920...
+The push refers to repository [127.0.0.1:5000/curvine-test/runtime]
+3cee610cc321: Pushed
+c67bcba7-r11: digest: sha256:e235f1397920... size: 406
+built and pushed 127.0.0.1:5000/curvine-test/runtime:c67bcba7-r11
+size=80306065 id=sha256:e235f1397920...

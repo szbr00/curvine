@@ -1,0 +1,29 @@
+# EXP-007 P2-1 L0 回归后集群残留核对
+
+- 时间：2026-12-17T14:15:49+08:00
+
+## Helm / Pods
+NAME       	NAMESPACE	REVISION	UPDATED                                	STATUS  	CHART                  	APP VERSION
+curvine-csi	curvine  	6       	2026-12-17 14:07:53.470306375 +0800 CST	deployed	curvine-csi-0.2.0-alpha	0.2.0-alpha
+curvine-csi-controller-5bdff7997b-mv592   3/3   Running   0     7m56s
+curvine-csi-node-dmh8f                    3/3   Running   0     65s
+
+## 测试资源
+pods(-A 测试前缀):
+curvine curvine-csi-controller-5bdff7997b-mv592 3/3 Running
+curvine curvine-csi-node-dmh8f 3/3 Running
+PVC(curvine):
+No resources found in curvine namespace.
+PV:
+No resources found
+
+## 状态 Secret
+secret=secret/curvine-csi-mount-myles-thinkcentre-m930t-n000
+{"mounts":[]}
+
+## 节点插件容器 FUSE 进程 / 挂载
+mountinfo fuse.curvinefs:
+(none)
+
+## 结论
+无活跃 FUSE、无 fuse.curvinefs 挂载、无测试 PV/PVC；Secret 状态由上方输出核对。
