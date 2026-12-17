@@ -1,6 +1,6 @@
 # embedded 模式上下游契约、能力、容量与并发清单
 
-> 状态：Phase 0 契约冻结（2026-12-16）；Phase 1a/EXP-001 已更新 P1-5 与 Stage 引用事实；Phase 1b/EXP-002 已更新控制面部署与 L1-04 故障域事实；Phase 2/EXP-003 已更新不透明查找、per-mount 串行化、清理错误语义与懒初始化事实；Phase 3/EXP-004 已更新状态快照校验、Secret 冲突重试、保守协调器与后台停止事实；Phase 3 补充 EXP-004S 已补充 L2-13 集群孤儿注入与 L2-14 600s 空载 soak 事实；合并前门禁 EXP-004M 已补充镜像 `c67bcba7-r8` + Helm chart `0.2.0-alpha` 实际安装与 L0～L3/E4 全量回归事实
+> 状态：Phase 0 契约冻结（2026-12-16）；Phase 1a/EXP-001 已更新 P1-5 与 Stage 引用事实；Phase 1b/EXP-002 已更新控制面部署与 L1-04 故障域事实；Phase 2/EXP-003 已更新不透明查找、per-mount 串行化、清理错误语义与懒初始化事实；Phase 3/EXP-004 已更新状态快照校验、Secret 冲突重试、保守协调器与后台停止事实；Phase 3 补充 EXP-004S 已补充 L2-13 集群孤儿注入与 L2-14 600s 空载 soak 事实；合并前门禁 EXP-004M 已补充镜像 `c67bcba7-r8` + Helm chart `0.2.0-alpha` 实际安装与 L0～L3/E4 全量回归事实；Phase 4 前置验证 EXP-004G 已补充 G-2 hostPath 传播时序与 G-4 状态丢失/陈旧收敛事实
 > 基线代码：`da827bcce911d25cd6a0852c6d1e91f26bcc676d`（tag：`csi-stability-savepoint-r4`）
 > 实验分支：`exp/csi-internal-refactor`
 > 用途：作为内部重构开始前的**行为等价契约与容量/并发底线**。Phase 1/2 的任何结构调整都必须逐项对照本清单；改变某条“当前事实”时必须在新实验记录中明确写出决策与迁移影响，不能把工程实现降级为玩具实现。
@@ -11,6 +11,7 @@
 > - `pkg/csi/embedded_baseline_test.go`：Secret 容量测量、内存基准、FUSE 启动并发、状态锁跨 API I/O 特征化。
 > - `pkg/csi/phase2_volume_lookup_test.go`、`phase2_concurrency_test.go`、`phase2_supervisor_test.go`、`phase2_cleanup_errors_test.go`、`phase2_driver_test.go`：EXP-003 专项测试（不透明查找、跨 mount 并发与锁、FuseSupervisor 身份、清理错误与重试、Secret 兼容、driver 懒初始化与 panic 恢复）。
 > - `pkg/csi/phase3_state_test.go`、`pkg/csi/phase3_reconciler_test.go`：EXP-004 专项测试（状态加载 fail-closed、快照结构校验、Secret 409 重试、协调器观察窗口/活跃锁/陈旧快照/清理重试/runtime orphan/边界与后台停止）。
+> - `pkg/csi/phase4_gate_test.go`：EXP-004G 专项测试（状态 mutation 写失败回滚重试、Secret 丢失/缺 key/损坏/外部 stale/零引用 stale 收敛、Stage/Publish 局部失败重试与 Reconciler 收敛）；配套 `env/scripts/run_phase4_gate.py` 集群 G2-01/G4-01 注入脚本与 `test_harness_unit.py` 的 `TestPhase4GateHarness`（工作区，不入 git）。
 
 ## 1. 上游与下游固定边界
 
@@ -228,6 +229,7 @@ EXP-003（Phase 2）复测（同一 `env/scripts` 外 Go 测口径，日志见 [
 | P1-4 sidecar 连带重启 | provisioner v1.6.0/v5.0.1 均 `ExitOnConnectionLoss`，主容器重启会连带 sidecar；controller replicas=1 无 HA | EXP-002 已完成：升级 v5.0.1、移除 attacher、L1-04 改为故障域新口径；controller HA 按 G-5 暂缓，不修改 CSI 进程规避 |
 | Publish 路径校验顺序 | Phase 2/EXP-003 已在 probe/启动挂载前校验 `CurvineSubPath` 与子路径 containment，越界路径不产生 FUSE/目录副作用 | 保持错误码 `InvalidArgument`；由 `TestPhase2InvalidPublishPathHasNoMountSideEffects` 锁定 |
 | 其他运维项 | DeleteVolume 全量 List PV；HealthChecker 30s 只查存活；probe 超时 goroutine 残留；`GetPluginCapabilities` 等；Phase 3 已补齐 HealthChecker/FuseManager/nodeService 后台停止与 Driver.Stop 收尾 | 其余运维优化与 P2-1/P2-4/controller HA 保留，需以本清单基线与新增测试对照 |
+| Phase 4 前置验证 G-2/G-4 | EXP-004G 已通过：hostPath/Bidirectional 下 FUSE mount、target bind、Secret 投影与 Pod 挂载传播时序可观测（setup 1.556s、teardown 2.943s <= `T_recover=120s`）；外部 stale/Secret 删除/快照损坏均保守跳过或 fail-closed、不误清理且存量 Pod/FUSE PID/I/O 不变，下一次 mutation 约 8.2s 恢复全量权威快照；Go 矩阵 24 项含 `-race`、harness 57 项通过 | 保留同步 Secret 权威与保守 reconciler；暂不引入异步投影或本地 journal，继续单写者 + 幂等 mutation + 失败回滚重试；Phase 4/EXP-005 待单独评审 |
 
 ## 6. 重构 Go/No-Go 门槛（防止玩具化）
 

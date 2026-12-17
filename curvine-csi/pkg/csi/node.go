@@ -53,6 +53,7 @@ type nodeService struct {
 	// Recovery seams; nil means the package implementations.
 	mountedInTable func(string) (bool, error)
 	lazyUnmount    func(string) error
+	bindMount      func(source, target string, readOnly bool) error
 
 	reconciler       *mountReconciler
 	reconcilerCancel context.CancelFunc
@@ -617,7 +618,11 @@ func (n *nodeService) NodePublishVolume(ctx context.Context, request *csi.NodePu
 	// Bind mount sub-path to target path
 	klog.Infof("RequestID: %s, Bind mounting %s to %s", requestID, hostSubPath, targetPath)
 	readOnly := IsReadOnlyRequest(request)
-	if err := BindMount(hostSubPath, targetPath, readOnly); err != nil {
+	bindMount := n.bindMount
+	if bindMount == nil {
+		bindMount = BindMount
+	}
+	if err := bindMount(hostSubPath, targetPath, readOnly); err != nil {
 		klog.Errorf("RequestID: %s, %v", requestID, err)
 		return nil, status.Errorf(codes.Unavailable, "Failed to bind mount: %v", err)
 	}

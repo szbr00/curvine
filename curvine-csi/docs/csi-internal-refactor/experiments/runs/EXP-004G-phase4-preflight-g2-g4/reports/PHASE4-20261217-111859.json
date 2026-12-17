@@ -1,0 +1,655 @@
+{
+  "suite": "PHASE4",
+  "run_id": "20261217-111859",
+  "generated_at": "2026-12-17T11:21:10+0800",
+  "base_fs": "/csi-stability/phase4-20261217-111859",
+  "mode": "embedded",
+  "cases": [
+    {
+      "case": "G2-01",
+      "title": "hostPath 挂载与 Secret 投影传播时序（embedded）",
+      "mode": "E",
+      "method": "集群集成 + 时序观测",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "PVC bound and PV/volumeHandle provisioned",
+          "ok": true,
+          "defect": true,
+          "detail": "bound={'apiVersion': 'v1', 'kind': 'PersistentVolumeClaim', 'metadata': {'annotations': {'kubectl.kubernetes.io/last-applied-configuration': '{\"apiVersion\":\"v1\",\"kind\":\"PersistentVolumeClaim\",\"metadata\":{\"annotations\":{},\"name\":\"pvc-g2\",\"namespace\":\"csi-phase4-g2-01-20261217-111859\"},\"spec\":{\"accessModes\":[\"ReadWriteMany\"],\"resources\":{\"requests\":{\"storage\":\"1Gi\"}},\"storageClassName\":\"phase4-g2-01-vol-20261217-111859\"}}\\n', 'pv.kubernetes.io/bind-completed': 'yes', 'pv.kubernetes.io/bound-by-controller': 'yes', 'volume.beta.kubernetes.io/storage-provisioner': 'curvine', 'volume.kubernetes.io/storage-provisioner': 'curvine'}, 'creationTimestamp': '2026-12-17T03:18:59Z', 'finalizers': ['kubernetes.io/pvc-protection'], 'name': 'pvc-g2', 'namespace': 'csi-phase4-g2-01-20261217-111859', 'resourceVersion': '110532', 'uid': 'fc6506aa-360d-421c-82f7-ade5240f71c2'}, 'spec': {'accessModes': ['ReadWriteMany'], 'resources': {'requests': {'storage': '1Gi'}}, 'storageClassName': 'phase4-g2-01-vol-20261217-111859', 'volumeMode': 'Filesystem', 'volumeName': 'pvc-fc6506aa-360d-421c-82f7-ade5240f71c2'}, 'status': {'accessModes': ['ReadWriteMany'], 'capacity': {'storage': '1Gi'}, 'conditions': [{'lastProbeTime': None, 'lastTransitionTime': '2026-12-17T03:19:11Z', 'message': 'No pods are currently referencing this PVC', 'reason': 'NoPodsUsingPVC', 'status': 'True', 'type': 'Unused'}], 'phase': 'Bound'}}; pv=pvc-fc6506aa-360d-421c-82f7-ade5240f71c2; handle=8e9746a4@/csi-stability/phase4-20261217-111859/g2-01/vol@pvc-fc6506aa-360d-421c-82f7-ade5240f71c2"
+        },
+        {
+          "name": "all hostPath/Secret/Pod propagation stages observed",
+          "ok": true,
+          "defect": true,
+          "detail": "missing=[]; durations={'pod_uid': 0.291, 'node_fuse_mount': 0.397, 'host_fuse_mount': 0.408, 'host_target_bind': 0.914, 'node_target_bind': 0.956, 'secret_entry': 1.099, 'secret_published': 1.099, 'pod_running': 1.381, 'pod_mount_visible': 1.466, 'pod_io_ready': 1.556}; pod_failed=False"
+        },
+        {
+          "name": "transient staged projection state observed",
+          "ok": false,
+          "defect": false,
+          "detail": "secret_staged=None"
+        },
+        {
+          "name": "all observed propagation stages complete within T_recover=120s",
+          "ok": true,
+          "defect": true,
+          "detail": "delayed={}; durations={'pod_uid': 0.291, 'node_fuse_mount': 0.397, 'host_fuse_mount': 0.408, 'host_target_bind': 0.914, 'node_target_bind': 0.956, 'secret_entry': 1.099, 'secret_published': 1.099, 'pod_running': 1.381, 'pod_mount_visible': 1.466, 'pod_io_ready': 1.556}; T_recover=120"
+        },
+        {
+          "name": "causal ordering holds: FUSE mount before target bind, stage before publish, Pod mount before I/O",
+          "ok": true,
+          "defect": true,
+          "detail": "durations={'pod_uid': 0.291, 'node_fuse_mount': 0.397, 'host_fuse_mount': 0.408, 'host_target_bind': 0.914, 'node_target_bind': 0.956, 'secret_entry': 1.099, 'secret_published': 1.099, 'pod_running': 1.381, 'pod_mount_visible': 1.466, 'pod_io_ready': 1.556}; target=/var/lib/kubelet/pods/86a7c94d-fae1-4a25-ba58-954f3c6b47cc/volumes/kubernetes.io~csi/pvc-fc6506aa-360d-421c-82f7-ade5240f71c2/mount"
+        },
+        {
+          "name": "Secret entry matches computed mountKey path, published volume and FUSE PID",
+          "ok": true,
+          "defect": true,
+          "detail": "entry={'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/59b1568ce398597e727cc8408a1bae2a/fuse-mount', 'fs-path': '/csi-stability/phase4-20261217-111859/g2-01/vol', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 4627, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/phase4-20261217-111859/g2-01/vol@pvc-fc6506aa-360d-421c-82f7-ade5240f71c2']}; mnt=/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/59b1568ce398597e727cc8408a1bae2a/fuse-mount; procs=['root        4627       1  0 03:19 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/phase4-20261217-111859/g2-01/vol --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/59b1568ce398597e727cc8408a1bae2a/fuse-mount']; pid=4627"
+        },
+        {
+          "name": "FUSE and target bind mounts visible in node container, host and Pod",
+          "ok": true,
+          "defect": true,
+          "detail": "host_has_mnt=True; host_has_target=True; node_ok=True; node_paths=['/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/59b1568ce398597e727cc8408a1bae2a/fuse-mount', '/var/lib/kubelet/pods/86a7c94d-fae1-4a25-ba58-954f3c6b47cc/volumes/kubernetes.io~csi/pvc-fc6506aa-360d-421c-82f7-ade5240f71c2/mount']; pod_mount=True"
+        },
+        {
+          "name": "Pod read/write through hostPath bind succeeds",
+          "ok": true,
+          "defect": true,
+          "detail": "phase4-g2-20261217-111859-io"
+        },
+        {
+          "name": "all teardown propagation stages observed",
+          "ok": true,
+          "defect": true,
+          "detail": "missing=[]; durations={'host_target_bind_gone': 2.385, 'node_target_bind_gone': 2.439, 'host_fuse_mount_gone': 2.486, 'node_fuse_mount_gone': 2.592, 'secret_entry_gone': 2.621, 'fuse_process_gone': 2.943}"
+        },
+        {
+          "name": "teardown convergence complete within T_recover=120s",
+          "ok": true,
+          "defect": true,
+          "detail": "delayed={}; durations={'host_target_bind_gone': 2.385, 'node_target_bind_gone': 2.439, 'host_fuse_mount_gone': 2.486, 'node_fuse_mount_gone': 2.592, 'secret_entry_gone': 2.621, 'fuse_process_gone': 2.943}; T_recover=120"
+        },
+        {
+          "name": "no residual FUSE process/Secret entry/hostPath mount after teardown",
+          "ok": true,
+          "defect": true,
+          "detail": "residual={'host_mnt': False, 'host_target': False, 'node_mnt': False, 'node_target': False, 'secret_entry': False, 'fuse_procs': []}"
+        }
+      ],
+      "notes": [
+        "duration=22.0s"
+      ],
+      "metrics": {
+        "staging_base_dir": "/var/lib/kubelet/plugins/kubernetes.io/csi/curvine",
+        "mount_key": "59b1568ce398597e727cc8408a1bae2a",
+        "mount_path": "/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/59b1568ce398597e727cc8408a1bae2a/fuse-mount",
+        "T_recover_s": 120,
+        "setup_events_s": {
+          "pod_uid": 0.291,
+          "node_fuse_mount": 0.397,
+          "host_fuse_mount": 0.408,
+          "host_target_bind": 0.914,
+          "node_target_bind": 0.956,
+          "secret_entry": 1.099,
+          "secret_published": 1.099,
+          "pod_running": 1.381,
+          "pod_mount_visible": 1.466,
+          "pod_io_ready": 1.556
+        },
+        "setup_max_s": 1.556,
+        "pod_target_path": "/var/lib/kubelet/pods/86a7c94d-fae1-4a25-ba58-954f3c6b47cc/volumes/kubernetes.io~csi/pvc-fc6506aa-360d-421c-82f7-ade5240f71c2/mount",
+        "observed_order": [
+          "pod_uid",
+          "node_fuse_mount",
+          "host_fuse_mount",
+          "host_target_bind",
+          "node_target_bind",
+          "secret_entry",
+          "secret_published",
+          "pod_running",
+          "pod_mount_visible",
+          "pod_io_ready"
+        ],
+        "fuse_pid": 4627,
+        "teardown_events_s": {
+          "host_target_bind_gone": 2.385,
+          "node_target_bind_gone": 2.439,
+          "host_fuse_mount_gone": 2.486,
+          "node_fuse_mount_gone": 2.592,
+          "secret_entry_gone": 2.621,
+          "fuse_process_gone": 2.943
+        },
+        "teardown_max_s": 2.943
+      },
+      "timeline": [
+        {
+          "at": "2026-12-17T11:19:14+0800",
+          "elapsed": 15.025,
+          "event": "g2_setup_observed",
+          "elapsed_s": 1.706,
+          "missing": [],
+          "durations_s": {
+            "pod_uid": 0.291,
+            "node_fuse_mount": 0.397,
+            "host_fuse_mount": 0.408,
+            "host_target_bind": 0.914,
+            "node_target_bind": 0.956,
+            "secret_entry": 1.099,
+            "secret_published": 1.099,
+            "pod_running": 1.381,
+            "pod_mount_visible": 1.466,
+            "pod_io_ready": 1.556
+          }
+        },
+        {
+          "at": "2026-12-17T11:19:19+0800",
+          "elapsed": 20.322,
+          "event": "g2_teardown_observed",
+          "elapsed_s": 3.194,
+          "missing": [],
+          "durations_s": {
+            "host_target_bind_gone": 2.385,
+            "node_target_bind_gone": 2.439,
+            "host_fuse_mount_gone": 2.486,
+            "node_fuse_mount_gone": 2.592,
+            "secret_entry_gone": 2.621,
+            "fuse_process_gone": 2.943
+          }
+        }
+      ],
+      "evidence": {
+        "g2_setup_timeline": [
+          {
+            "source": "host",
+            "elapsed": 0.002,
+            "detail": {
+              "mnt": false,
+              "target": false
+            }
+          },
+          {
+            "source": "node",
+            "elapsed": 0.1,
+            "detail": {
+              "mnt": false,
+              "target": false
+            }
+          },
+          {
+            "source": "secret",
+            "elapsed": 0.145,
+            "detail": {
+              "entry": null
+            }
+          },
+          {
+            "source": "milestone",
+            "name": "pod_uid",
+            "elapsed": 0.291,
+            "detail": {
+              "uid": "86a7c94d-fae1-4a25-ba58-954f3c6b47cc",
+              "target": "/var/lib/kubelet/pods/86a7c94d-fae1-4a25-ba58-954f3c6b47cc/volumes/kubernetes.io~csi/pvc-fc6506aa-360d-421c-82f7-ade5240f71c2/mount"
+            }
+          },
+          {
+            "source": "pod",
+            "elapsed": 0.291,
+            "detail": {
+              "phase": "Pending",
+              "uid_seen": true
+            }
+          },
+          {
+            "source": "milestone",
+            "name": "node_fuse_mount",
+            "elapsed": 0.397
+          },
+          {
+            "source": "node",
+            "elapsed": 0.397,
+            "detail": {
+              "mnt": true,
+              "target": false
+            }
+          },
+          {
+            "source": "milestone",
+            "name": "host_fuse_mount",
+            "elapsed": 0.408
+          },
+          {
+            "source": "host",
+            "elapsed": 0.408,
+            "detail": {
+              "mnt": true,
+              "target": false
+            }
+          },
+          {
+            "source": "milestone",
+            "name": "host_target_bind",
+            "elapsed": 0.914
+          },
+          {
+            "source": "host",
+            "elapsed": 0.914,
+            "detail": {
+              "mnt": true,
+              "target": true
+            }
+          },
+          {
+            "source": "milestone",
+            "name": "node_target_bind",
+            "elapsed": 0.956
+          },
+          {
+            "source": "node",
+            "elapsed": 0.956,
+            "detail": {
+              "mnt": true,
+              "target": true
+            }
+          },
+          {
+            "source": "milestone",
+            "name": "secret_entry",
+            "elapsed": 1.099,
+            "detail": {
+              "ref-count": 1
+            }
+          },
+          {
+            "source": "milestone",
+            "name": "secret_published",
+            "elapsed": 1.099
+          },
+          {
+            "source": "secret",
+            "elapsed": 1.099,
+            "detail": {
+              "entry": {
+                "mnt-path": "/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/59b1568ce398597e727cc8408a1bae2a/fuse-mount",
+                "fs-path": "/csi-stability/phase4-20261217-111859/g2-01/vol",
+                "master-addrs": "<node-ip>:8995",
+                "cluster-id": "8e9746a4",
+                "fuse-pid": 4627,
+                "ref-count": 1,
+                "volumes": [
+                  "8e9746a4@/csi-stability/phase4-20261217-111859/g2-01/vol@pvc-fc6506aa-360d-421c-82f7-ade5240f71c2"
+                ]
+              }
+            }
+          },
+          {
+            "source": "milestone",
+            "name": "pod_running",
+            "elapsed": 1.381
+          },
+          {
+            "source": "milestone",
+            "name": "pod_mount_visible",
+            "elapsed": 1.466
+          },
+          {
+            "source": "milestone",
+            "name": "pod_io_ready",
+            "elapsed": 1.556,
+            "detail": {
+              "detail": "phase4-g2-20261217-111859"
+            }
+          },
+          {
+            "source": "pod",
+            "elapsed": 1.556,
+            "detail": {
+              "phase": "Running",
+              "uid_seen": true
+            }
+          }
+        ],
+        "g2_setup_final": {
+          "entry": {
+            "mnt-path": "/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/59b1568ce398597e727cc8408a1bae2a/fuse-mount",
+            "fs-path": "/csi-stability/phase4-20261217-111859/g2-01/vol",
+            "master-addrs": "<node-ip>:8995",
+            "cluster-id": "8e9746a4",
+            "fuse-pid": 4627,
+            "ref-count": 1,
+            "volumes": [
+              "8e9746a4@/csi-stability/phase4-20261217-111859/g2-01/vol@pvc-fc6506aa-360d-421c-82f7-ade5240f71c2"
+            ]
+          },
+          "procs": [
+            "root        4627       1  0 03:19 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/phase4-20261217-111859/g2-01/vol --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/59b1568ce398597e727cc8408a1bae2a/fuse-mount"
+          ],
+          "target_path": "/var/lib/kubelet/pods/86a7c94d-fae1-4a25-ba58-954f3c6b47cc/volumes/kubernetes.io~csi/pvc-fc6506aa-360d-421c-82f7-ade5240f71c2/mount",
+          "host_has_mnt": true,
+          "node_paths": [
+            "/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/59b1568ce398597e727cc8408a1bae2a/fuse-mount",
+            "/var/lib/kubelet/pods/86a7c94d-fae1-4a25-ba58-954f3c6b47cc/volumes/kubernetes.io~csi/pvc-fc6506aa-360d-421c-82f7-ade5240f71c2/mount"
+          ]
+        },
+        "g2_teardown_timeline": [
+          {
+            "source": "milestone",
+            "name": "host_target_bind_gone",
+            "elapsed": 2.385
+          },
+          {
+            "source": "milestone",
+            "name": "node_target_bind_gone",
+            "elapsed": 2.439
+          },
+          {
+            "source": "milestone",
+            "name": "host_fuse_mount_gone",
+            "elapsed": 2.486
+          },
+          {
+            "source": "milestone",
+            "name": "node_fuse_mount_gone",
+            "elapsed": 2.592
+          },
+          {
+            "source": "milestone",
+            "name": "secret_entry_gone",
+            "elapsed": 2.621,
+            "detail": {
+              "secret": "empty"
+            }
+          },
+          {
+            "source": "milestone",
+            "name": "fuse_process_gone",
+            "elapsed": 2.943
+          }
+        ]
+      }
+    },
+    {
+      "case": "G4-01",
+      "title": "Secret 陈旧/丢失/损坏时状态收敛（embedded）",
+      "mode": "E",
+      "method": "集群集成 + 状态注入",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "baseline volume/Pod running with consistent Secret state",
+          "ok": true,
+          "defect": true,
+          "detail": "detail={'pvc': 'pvc-v1', 'pod': 'pod-v1', 'handle': '8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-1afe730a-2ec8-4ba0-a01d-ec83baddc96b', 'bound': True, 'running': True, 'io_ok': True, 'elapsed_s': 14.599, 'healed': True, 'entry': {'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/4ebc2dd2fcef14b892a582080c0582da/fuse-mount', 'fs-path': '/csi-stability/phase4-20261217-111859/g4-01/shared', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 5045, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-1afe730a-2ec8-4ba0-a01d-ec83baddc96b']}, 'handles': ['8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-1afe730a-2ec8-4ba0-a01d-ec83baddc96b']}"
+        },
+        {
+          "name": "baseline Secret entry has ref-count=1, v1 handle and live FUSE PID",
+          "ok": true,
+          "defect": true,
+          "detail": "entry={'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/4ebc2dd2fcef14b892a582080c0582da/fuse-mount', 'fs-path': '/csi-stability/phase4-20261217-111859/g4-01/shared', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 5045, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-1afe730a-2ec8-4ba0-a01d-ec83baddc96b']}; procs=['root        5045       1  0 03:19 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/phase4-20261217-111859/g4-01/shared --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/4ebc2dd2fcef14b892a582080c0582da/fuse-mount']; pid=5045"
+        },
+        {
+          "name": "external stale snapshot written while Pod running",
+          "ok": true,
+          "defect": true,
+          "detail": "rc=0; out=secret/curvine-csi-mount-myles-thinkcentre-m930t-n000 patched"
+        },
+        {
+          "name": "stale Secret snapshot detected and skipped within T_recover=120s",
+          "ok": true,
+          "defect": true,
+          "detail": "elapsed=2.292; line=I1217 03:19:45.616118       1 reconcile.go:97] Reconcile: requestID=req-63a69e7e mountKey=/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/4ebc2dd2fcef14b892a582080c0582da/fuse-mount@8e9746a4 oldPID=0 newPID=0 action=validate_snapshot result=skip_stale detail=\"in-memory and Secret mount snapshots differ\""
+        },
+        {
+          "name": "stale snapshot triggers no cleanup/kill and existing Pod I/O continues",
+          "ok": true,
+          "defect": true,
+          "detail": "io_fail=[]; uid_changed={}; runtime={'procs': ['root        5045       1  0 03:19 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/phase4-20261217-111859/g4-01/shared --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/4ebc2dd2fcef14b892a582080c0582da/fuse-mount'], 'pid': 5045, 'base_pid': 5045, 'host_entries': 1, 'node_mount': True}; cleanup_hits=[]"
+        },
+        {
+          "name": "local mutation heals stale Secret to full memory snapshot within T_recover=120s",
+          "ok": true,
+          "defect": true,
+          "detail": "detail={'pvc': 'pvc-v2', 'pod': 'pod-v2', 'handle': '8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-8d211d36-5503-4242-99f4-9ea50344d1e7', 'bound': True, 'running': True, 'io_ok': True, 'elapsed_s': 8.189, 'healed': True, 'entry': {'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/4ebc2dd2fcef14b892a582080c0582da/fuse-mount', 'fs-path': '/csi-stability/phase4-20261217-111859/g4-01/shared', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 5045, 'ref-count': 2, 'volumes': ['8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-1afe730a-2ec8-4ba0-a01d-ec83baddc96b', '8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-8d211d36-5503-4242-99f4-9ea50344d1e7']}, 'handles': ['8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-1afe730a-2ec8-4ba0-a01d-ec83baddc96b', '8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-8d211d36-5503-4242-99f4-9ea50344d1e7']}"
+        },
+        {
+          "name": "after stale heal all Pods keep UID/I/O and shared FUSE PID",
+          "ok": true,
+          "defect": true,
+          "detail": "io_fail=[]; uid_changed={}; runtime={'procs': ['root        5045       1  0 03:19 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/phase4-20261217-111859/g4-01/shared --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/4ebc2dd2fcef14b892a582080c0582da/fuse-mount'], 'pid': 5045, 'base_pid': 5045, 'host_entries': 1, 'node_mount': True}"
+        },
+        {
+          "name": "Secret deleted while shared mount referenced by two Pods",
+          "ok": true,
+          "defect": true,
+          "detail": "secret_gone=True"
+        },
+        {
+          "name": "missing Secret observed as unavailable/skip within T_recover=120s",
+          "ok": true,
+          "defect": true,
+          "detail": "elapsed=18.818; line=W1217 03:20:15.615729       1 reconcile.go:139] Reconcile: requestID=req-cad19503 Secret snapshot unavailable, skipping cleanup: mount state Secret snapshot unavailable"
+        },
+        {
+          "name": "deleted Secret triggers no cleanup/kill and existing Pod I/O continues",
+          "ok": true,
+          "defect": true,
+          "detail": "io_fail=[]; uid_changed={}; runtime={'procs': ['root        5045       1  0 03:19 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/phase4-20261217-111859/g4-01/shared --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/4ebc2dd2fcef14b892a582080c0582da/fuse-mount'], 'pid': 5045, 'base_pid': 5045, 'host_entries': 1, 'node_mount': True}; cleanup_hits=[]"
+        },
+        {
+          "name": "new volume recreates deleted Secret with all references within T_recover=120s",
+          "ok": true,
+          "defect": true,
+          "detail": "detail={'pvc': 'pvc-v3', 'pod': 'pod-v3', 'handle': '8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-40535efc-6701-49a1-a6ac-a654ae8f67b2', 'bound': True, 'running': True, 'io_ok': True, 'elapsed_s': 8.228, 'healed': True, 'entry': {'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/4ebc2dd2fcef14b892a582080c0582da/fuse-mount', 'fs-path': '/csi-stability/phase4-20261217-111859/g4-01/shared', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 5045, 'ref-count': 3, 'volumes': ['8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-1afe730a-2ec8-4ba0-a01d-ec83baddc96b', '8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-8d211d36-5503-4242-99f4-9ea50344d1e7', '8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-40535efc-6701-49a1-a6ac-a654ae8f67b2']}, 'handles': ['8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-1afe730a-2ec8-4ba0-a01d-ec83baddc96b', '8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-8d211d36-5503-4242-99f4-9ea50344d1e7', '8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-40535efc-6701-49a1-a6ac-a654ae8f67b2']}"
+        },
+        {
+          "name": "after Secret recreate all Pods keep UID/I/O and shared FUSE PID",
+          "ok": true,
+          "defect": true,
+          "detail": "io_fail=[]; uid_changed={}; runtime={'procs': ['root        5045       1  0 03:19 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/phase4-20261217-111859/g4-01/shared --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/4ebc2dd2fcef14b892a582080c0582da/fuse-mount'], 'pid': 5045, 'base_pid': 5045, 'host_entries': 1, 'node_mount': True}"
+        },
+        {
+          "name": "corrupt mounts.json written to Secret",
+          "ok": true,
+          "defect": true,
+          "detail": "rc=0; raw={\"mounts\":[{"
+        },
+        {
+          "name": "corrupt Secret fails closed and is reported within T_recover=120s",
+          "ok": true,
+          "defect": true,
+          "detail": "elapsed=19.839; line=W1217 03:20:45.619739       1 reconcile.go:117] Reconcile pass failed: read Secret mount snapshot: invalid mount state Secret: failed to unmarshal mount state: unexpected end of JSON input"
+        },
+        {
+          "name": "corrupt Secret triggers no cleanup/kill and existing Pod I/O continues",
+          "ok": true,
+          "defect": true,
+          "detail": "io_fail=[]; uid_changed={}; runtime={'procs': ['root        5045       1  0 03:19 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/phase4-20261217-111859/g4-01/shared --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/4ebc2dd2fcef14b892a582080c0582da/fuse-mount'], 'pid': 5045, 'base_pid': 5045, 'host_entries': 1, 'node_mount': True}; cleanup_hits=[]"
+        },
+        {
+          "name": "local mutation overwrites corrupt Secret with valid full snapshot within T_recover=120s",
+          "ok": true,
+          "defect": true,
+          "detail": "detail={'pvc': 'pvc-v4', 'pod': 'pod-v4', 'handle': '8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-49efee9d-271b-4618-9a4d-c7917d69ac7f', 'bound': True, 'running': True, 'io_ok': True, 'elapsed_s': 8.206, 'healed': True, 'entry': {'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/4ebc2dd2fcef14b892a582080c0582da/fuse-mount', 'fs-path': '/csi-stability/phase4-20261217-111859/g4-01/shared', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 5045, 'ref-count': 4, 'volumes': ['8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-1afe730a-2ec8-4ba0-a01d-ec83baddc96b', '8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-8d211d36-5503-4242-99f4-9ea50344d1e7', '8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-40535efc-6701-49a1-a6ac-a654ae8f67b2', '8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-49efee9d-271b-4618-9a4d-c7917d69ac7f']}, 'handles': ['8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-1afe730a-2ec8-4ba0-a01d-ec83baddc96b', '8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-8d211d36-5503-4242-99f4-9ea50344d1e7', '8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-40535efc-6701-49a1-a6ac-a654ae8f67b2', '8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-49efee9d-271b-4618-9a4d-c7917d69ac7f']}"
+        },
+        {
+          "name": "after corrupt heal all Pods keep UID/I/O and shared FUSE PID",
+          "ok": true,
+          "defect": true,
+          "detail": "io_fail=[]; uid_changed={}; runtime={'procs': ['root        5045       1  0 03:19 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/phase4-20261217-111859/g4-01/shared --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/4ebc2dd2fcef14b892a582080c0582da/fuse-mount'], 'pid': 5045, 'base_pid': 5045, 'host_entries': 1, 'node_mount': True}"
+        },
+        {
+          "name": "final Secret snapshot contains all four volume references with ref-count=4",
+          "ok": true,
+          "defect": true,
+          "detail": "entry={'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/4ebc2dd2fcef14b892a582080c0582da/fuse-mount', 'fs-path': '/csi-stability/phase4-20261217-111859/g4-01/shared', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 5045, 'ref-count': 4, 'volumes': ['8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-1afe730a-2ec8-4ba0-a01d-ec83baddc96b', '8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-8d211d36-5503-4242-99f4-9ea50344d1e7', '8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-40535efc-6701-49a1-a6ac-a654ae8f67b2', '8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-49efee9d-271b-4618-9a4d-c7917d69ac7f']}; handles=['8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-1afe730a-2ec8-4ba0-a01d-ec83baddc96b', '8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-8d211d36-5503-4242-99f4-9ea50344d1e7', '8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-40535efc-6701-49a1-a6ac-a654ae8f67b2', '8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-49efee9d-271b-4618-9a4d-c7917d69ac7f']; base_pid=5045"
+        },
+        {
+          "name": "G4 cleanup converges without residual state/FUSE",
+          "ok": true,
+          "defect": true,
+          "detail": "clean_ok=True; entry=None; procs=[]"
+        }
+      ],
+      "notes": [
+        "duration=96.4s"
+      ],
+      "metrics": {
+        "mount_path": "/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/4ebc2dd2fcef14b892a582080c0582da/fuse-mount",
+        "baseline_fuse_pid": 5045,
+        "T_recover_s": 120,
+        "stale_skip_observed_s": 2.292,
+        "stale_heal_s": 8.189,
+        "secret_deleted_skip_observed_s": 18.818,
+        "secret_deleted_heal_s": 8.228,
+        "corrupt_fail_closed_observed_s": 19.839,
+        "corrupt_heal_s": 8.206,
+        "phase_timings_s": {
+          "stale_observe": 2.292,
+          "stale_heal": 8.189,
+          "secret_deleted_observe": 18.818,
+          "secret_deleted_heal": 8.228,
+          "corrupt_observe": 19.839,
+          "corrupt_heal": 8.206
+        },
+        "final_handles": [
+          "8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-1afe730a-2ec8-4ba0-a01d-ec83baddc96b",
+          "8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-8d211d36-5503-4242-99f4-9ea50344d1e7",
+          "8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-40535efc-6701-49a1-a6ac-a654ae8f67b2",
+          "8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-49efee9d-271b-4618-9a4d-c7917d69ac7f"
+        ]
+      },
+      "timeline": [
+        {
+          "at": "2026-12-17T11:19:46+0800",
+          "elapsed": 19.154,
+          "event": "stale_snapshot_observed",
+          "elapsed_s": 2.292,
+          "line": "I1217 03:19:45.616118       1 reconcile.go:97] Reconcile: requestID=req-63a69e7e mountKey=/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/4ebc2dd2fcef14b892a582080c0582da/fuse-mount@8e9746a4 oldPID=0 newPID=0 action=validate_snapshot result=skip_stale detail=\"in-memory and Secret mount snapshots differ\""
+        },
+        {
+          "at": "2026-12-17T11:19:55+0800",
+          "elapsed": 28.249,
+          "event": "stale_healed",
+          "elapsed_s": 8.189,
+          "handles": 2,
+          "entry": {
+            "mnt-path": "/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/4ebc2dd2fcef14b892a582080c0582da/fuse-mount",
+            "fs-path": "/csi-stability/phase4-20261217-111859/g4-01/shared",
+            "master-addrs": "<node-ip>:8995",
+            "cluster-id": "8e9746a4",
+            "fuse-pid": 5045,
+            "ref-count": 2,
+            "volumes": [
+              "8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-1afe730a-2ec8-4ba0-a01d-ec83baddc96b",
+              "8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-8d211d36-5503-4242-99f4-9ea50344d1e7"
+            ]
+          }
+        },
+        {
+          "at": "2026-12-17T11:20:15+0800",
+          "elapsed": 48.216,
+          "event": "secret_deleted_observed",
+          "elapsed_s": 18.818,
+          "line": "W1217 03:20:15.615729       1 reconcile.go:139] Reconcile: requestID=req-cad19503 Secret snapshot unavailable, skipping cleanup: mount state Secret snapshot unavailable"
+        },
+        {
+          "at": "2026-12-17T11:20:25+0800",
+          "elapsed": 57.656,
+          "event": "secret_deleted_healed",
+          "elapsed_s": 8.228,
+          "handles": 3,
+          "entry": {
+            "mnt-path": "/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/4ebc2dd2fcef14b892a582080c0582da/fuse-mount",
+            "fs-path": "/csi-stability/phase4-20261217-111859/g4-01/shared",
+            "master-addrs": "<node-ip>:8995",
+            "cluster-id": "8e9746a4",
+            "fuse-pid": 5045,
+            "ref-count": 3,
+            "volumes": [
+              "8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-1afe730a-2ec8-4ba0-a01d-ec83baddc96b",
+              "8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-8d211d36-5503-4242-99f4-9ea50344d1e7",
+              "8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-40535efc-6701-49a1-a6ac-a654ae8f67b2"
+            ]
+          }
+        },
+        {
+          "at": "2026-12-17T11:20:46+0800",
+          "elapsed": 78.96,
+          "event": "corrupt_snapshot_observed",
+          "elapsed_s": 19.839,
+          "line": "W1217 03:20:45.619739       1 reconcile.go:117] Reconcile pass failed: read Secret mount snapshot: invalid mount state Secret: failed to unmarshal mount state: unexpected end of JSON input"
+        },
+        {
+          "at": "2026-12-17T11:20:55+0800",
+          "elapsed": 88.519,
+          "event": "corrupt_healed",
+          "elapsed_s": 8.206,
+          "handles": 4,
+          "entry": {
+            "mnt-path": "/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/4ebc2dd2fcef14b892a582080c0582da/fuse-mount",
+            "fs-path": "/csi-stability/phase4-20261217-111859/g4-01/shared",
+            "master-addrs": "<node-ip>:8995",
+            "cluster-id": "8e9746a4",
+            "fuse-pid": 5045,
+            "ref-count": 4,
+            "volumes": [
+              "8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-1afe730a-2ec8-4ba0-a01d-ec83baddc96b",
+              "8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-8d211d36-5503-4242-99f4-9ea50344d1e7",
+              "8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-40535efc-6701-49a1-a6ac-a654ae8f67b2",
+              "8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-49efee9d-271b-4618-9a4d-c7917d69ac7f"
+            ]
+          }
+        }
+      ],
+      "evidence": {
+        "g4_baseline": {
+          "entry": {
+            "mnt-path": "/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/4ebc2dd2fcef14b892a582080c0582da/fuse-mount",
+            "fs-path": "/csi-stability/phase4-20261217-111859/g4-01/shared",
+            "master-addrs": "<node-ip>:8995",
+            "cluster-id": "8e9746a4",
+            "fuse-pid": 5045,
+            "ref-count": 1,
+            "volumes": [
+              "8e9746a4@/csi-stability/phase4-20261217-111859/g4-01/shared@pvc-1afe730a-2ec8-4ba0-a01d-ec83baddc96b"
+            ]
+          },
+          "pods": [
+            "pod-v1"
+          ]
+        },
+        "g4_stale_observed": {
+          "line": "I1217 03:19:45.616118       1 reconcile.go:97] Reconcile: requestID=req-63a69e7e mountKey=/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/4ebc2dd2fcef14b892a582080c0582da/fuse-mount@8e9746a4 oldPID=0 newPID=0 action=validate_snapshot result=skip_stale detail=\"in-memory and Secret mount snapshots differ\"",
+          "elapsed_s": 2.292,
+          "entry": {
+            "mnt-path": "/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/4ebc2dd2fcef14b892a582080c0582da/fuse-mount",
+            "fs-path": "/csi-stability/phase4-20261217-111859/g4-01/shared",
+            "master-addrs": "<node-ip>:8995",
+            "cluster-id": "8e9746a4",
+            "fuse-pid": 0,
+            "ref-count": 0,
+            "volumes": [],
+            "staged-volumes": []
+          }
+        },
+        "g4_secret_deleted_observed": {
+          "line": "W1217 03:20:15.615729       1 reconcile.go:139] Reconcile: requestID=req-cad19503 Secret snapshot unavailable, skipping cleanup: mount state Secret snapshot unavailable",
+          "elapsed_s": 18.818,
+          "secret_exists": false
+        },
+        "g4_corrupt_observed": {
+          "line": "W1217 03:20:45.619739       1 reconcile.go:117] Reconcile pass failed: read Secret mount snapshot: invalid mount state Secret: failed to unmarshal mount state: unexpected end of JSON input",
+          "elapsed_s": 19.839,
+          "raw": "{\"mounts\":[{"
+        }
+      }
+    }
+  ],
+  "gate": "phase4",
+  "gates": [
+    "G-2",
+    "G-4"
+  ]
+}

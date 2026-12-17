@@ -11,7 +11,7 @@
 | Phase 1b | EXP-002 | P1-4 sidecar 版本对齐与 L1-04 验收口径 | 低-中 | 已完成（EXP-002，tag `exp-csi-refactor-phase1b`） |
 | Phase 2 | EXP-003 | 低风险核心重构：精确身份、per-mount 串行化、FuseSupervisor、清理错误语义、controller/node 懒初始化 | 中 | 已完成（EXP-003，tag `exp-csi-refactor-phase2`） |
 | Phase 3 | EXP-004 / EXP-004S / EXP-004M | 保守 Reconciler/GC 与状态快照校验（Secret 仍为同步权威），并完成 Helm 部署与合并前全量回归门禁 | 中-高 | 已完成（EXP-004 + EXP-004S + EXP-004M，tag `exp-csi-refactor-phase3` / `exp-csi-refactor-phase3-supplement` / `exp-csi-refactor-phase3-merge-gate`） |
-| Phase 4 | EXP-005 | 可选异步投影、节点本地 journal、更快 GC | 高 | 有条件探索（需 G-2、G-4 通过） |
+| Phase 4 | EXP-004G / EXP-005 | 前置技术验证 G-2/G-4；可选异步投影、节点本地 journal、更快 GC | 高 | 有条件探索（G-2/G-4 已通过 EXP-004G；EXP-005 待单独评审） |
 
 ## Phase 0：基线冻结（已完成）
 
@@ -130,6 +130,15 @@ external-provisioner v1.6.0 与 v5.0.1 均使用 `connection.OnConnectionLoss(co
 - 记录见 [merge-gate-helm-regression](./experiments/runs/EXP-004-conservative-reconciler/merge-gate-helm-regression/README.md)；tag `exp-csi-refactor-phase3-merge-gate`（本地，未推送）。
 
 ## Phase 4：可选探索（EXP-005）
+
+### 前置技术验证（EXP-004G，2026-12-17）
+
+- 记录见 [EXP-004G-phase4-preflight-g2-g4](./experiments/runs/EXP-004G-phase4-preflight-g2-g4/README.md)；镜像未变更（`c67bcba7-r8`），基线 `143cce6`，tag `exp-csi-refactor-phase4-gate`（本地，未推送）。
+- G-2（hostPath/Bidirectional 传播时序）：PASS。集群 G2-01 观测 setup 最大 1.556s（Pod UID 0.291s → node FUSE mount 0.397s → host target bind 0.914s → Secret published 1.099s → Pod `/data` 可见 1.466s → 读写 1.556s），teardown 最大 2.943s；因果顺序成立、host/node/Pod 均可见、无残留，满足 `T_recover=120s`。瞬时 `secret_staged` 轮询未采到（OBSERVE 非缺陷，published entry 校验与 Go 测试覆盖）。
+- G-4（状态迁移/丢失收敛）：PASS。集群 G4-01 注入外部 stale（`validate_snapshot/skip_stale`，2.292s 观察）、删除 Secret（`Secret snapshot unavailable, skipping cleanup`，18.818s 观察）、损坏 `mounts.json`（fail-closed，19.839s 观察），均不清理、不杀 FUSE、存量 Pod UID/I/O 不变，下一次新卷 mutation 在 8.189s / 8.228s / 8.206s 恢复全量权威快照（ref-count 2→3→4），最终清理无残留；Go 矩阵 24 项（含 `-race`）覆盖 10 个 mutation 写失败回滚重试、Secret 丢失/缺 key/损坏/外部 stale/零引用 stale、Stage/Publish 局部失败重试与 Reconciler 收敛；harness 57 项单测通过。
+- 决策：G-2/G-4 通过，保留同步 Secret 权威与保守 reconciler，不引入异步投影或本地 journal，继续单写者 + 幂等 mutation + 失败回滚重试。Phase 4/EXP-005 仍为有条件探索，是否启动及范围待单独评审。
+
+### EXP-005 探索方向
 
 仅在前置技术验证 G-2、G-4 通过后评审是否启动：
 

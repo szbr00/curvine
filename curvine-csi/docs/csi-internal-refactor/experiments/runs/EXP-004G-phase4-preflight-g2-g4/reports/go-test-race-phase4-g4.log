@@ -1,0 +1,50 @@
+=== RUN   TestPhase4GateMutationFailureRollsBackAndRetries
+=== RUN   TestPhase4GateMutationFailureRollsBackAndRetries/AddStageVolume
+=== RUN   TestPhase4GateMutationFailureRollsBackAndRetries/AddVolumePromotesStaged
+=== RUN   TestPhase4GateMutationFailureRollsBackAndRetries/RemoveVolumeSharedMount
+=== RUN   TestPhase4GateMutationFailureRollsBackAndRetries/UpdateFusePID
+=== RUN   TestPhase4GateMutationFailureRollsBackAndRetries/UpsertMountRuntimeExisting
+=== RUN   TestPhase4GateMutationFailureRollsBackAndRetries/UpsertMountRuntimeNew
+=== RUN   TestPhase4GateMutationFailureRollsBackAndRetries/InvalidateFusePIDs
+=== RUN   TestPhase4GateMutationFailureRollsBackAndRetries/AddMountNew
+=== RUN   TestPhase4GateMutationFailureRollsBackAndRetries/AddMountOverwriteExisting
+=== RUN   TestPhase4GateMutationFailureRollsBackAndRetries/RemoveMount
+--- PASS: TestPhase4GateMutationFailureRollsBackAndRetries (0.01s)
+    --- PASS: TestPhase4GateMutationFailureRollsBackAndRetries/AddStageVolume (0.00s)
+    --- PASS: TestPhase4GateMutationFailureRollsBackAndRetries/AddVolumePromotesStaged (0.00s)
+    --- PASS: TestPhase4GateMutationFailureRollsBackAndRetries/RemoveVolumeSharedMount (0.00s)
+    --- PASS: TestPhase4GateMutationFailureRollsBackAndRetries/UpdateFusePID (0.00s)
+    --- PASS: TestPhase4GateMutationFailureRollsBackAndRetries/UpsertMountRuntimeExisting (0.00s)
+    --- PASS: TestPhase4GateMutationFailureRollsBackAndRetries/UpsertMountRuntimeNew (0.00s)
+    --- PASS: TestPhase4GateMutationFailureRollsBackAndRetries/InvalidateFusePIDs (0.00s)
+    --- PASS: TestPhase4GateMutationFailureRollsBackAndRetries/AddMountNew (0.00s)
+    --- PASS: TestPhase4GateMutationFailureRollsBackAndRetries/AddMountOverwriteExisting (0.00s)
+    --- PASS: TestPhase4GateMutationFailureRollsBackAndRetries/RemoveMount (0.00s)
+=== RUN   TestPhase4GateSecretLossAndStaleConverge
+=== RUN   TestPhase4GateSecretLossAndStaleConverge/deleted_secret_fails_safe_then_heals_on_next_mutation
+=== RUN   TestPhase4GateSecretLossAndStaleConverge/missing_mounts_key_preserves_other_data_and_heals
+=== RUN   TestPhase4GateSecretLossAndStaleConverge/corrupt_snapshot_fails_closed_then_heals_on_next_mutation
+=== RUN   TestPhase4GateSecretLossAndStaleConverge/external_stale_snapshot_skips_cleanup_and_heals_on_next_mutation
+=== RUN   TestPhase4GateSecretLossAndStaleConverge/zero_reference_mount_with_stale_snapshot_converges_after_heal
+--- PASS: TestPhase4GateSecretLossAndStaleConverge (0.01s)
+    --- PASS: TestPhase4GateSecretLossAndStaleConverge/deleted_secret_fails_safe_then_heals_on_next_mutation (0.00s)
+    --- PASS: TestPhase4GateSecretLossAndStaleConverge/missing_mounts_key_preserves_other_data_and_heals (0.00s)
+    --- PASS: TestPhase4GateSecretLossAndStaleConverge/corrupt_snapshot_fails_closed_then_heals_on_next_mutation (0.00s)
+    --- PASS: TestPhase4GateSecretLossAndStaleConverge/external_stale_snapshot_skips_cleanup_and_heals_on_next_mutation (0.00s)
+    --- PASS: TestPhase4GateSecretLossAndStaleConverge/zero_reference_mount_with_stale_snapshot_converges_after_heal (0.00s)
+=== RUN   TestPhase4GateStageSyncFailureRetryReusesStartedFuse
+--- PASS: TestPhase4GateStageSyncFailureRetryReusesStartedFuse (0.00s)
+=== RUN   TestPhase4GateStageReferenceFailureRetryReusesStartedFuse
+--- PASS: TestPhase4GateStageReferenceFailureRetryReusesStartedFuse (0.00s)
+=== RUN   TestPhase4GateStageFailureReconcilerConverges
+=== RUN   TestPhase4GateStageFailureReconcilerConverges/runtime_orphan_after_sync_failure
+=== RUN   TestPhase4GateStageFailureReconcilerConverges/zero_reference_state_after_stage_reference_failure
+--- PASS: TestPhase4GateStageFailureReconcilerConverges (0.00s)
+    --- PASS: TestPhase4GateStageFailureReconcilerConverges/runtime_orphan_after_sync_failure (0.00s)
+    --- PASS: TestPhase4GateStageFailureReconcilerConverges/zero_reference_state_after_stage_reference_failure (0.00s)
+=== RUN   TestPhase4GatePublishReferenceFailureRollsBackBindAndRetries
+--- PASS: TestPhase4GatePublishReferenceFailureRollsBackBindAndRetries (0.00s)
+=== RUN   TestPhase4GateSecretDeletedRecreatePreservesState
+--- PASS: TestPhase4GateSecretDeletedRecreatePreservesState (0.00s)
+PASS
+ok  	github.com/curvineio/curvine-csi/pkg/csi	1.081s
