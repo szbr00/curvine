@@ -1,0 +1,8 @@
+run_id=20261217-100216 base_fs=/csi-stability/l2-20261217-100216 mode=embedded snapshots=/home/myles/桌面/project/curvine-csi/env/reports/snapshots/20261217-100216
+[L2-14] embedded 协调器空载长稳 soak ...
+[L2-14] PASS (623.8s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-100216.md
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-100216.md
+
+=== SUMMARY ===
+L2-14: PASS

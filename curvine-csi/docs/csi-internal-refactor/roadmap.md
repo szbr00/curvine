@@ -10,7 +10,7 @@
 | Phase 1a | EXP-001 | P1-5 静态 PV 清理与不透明卷查找 | 低 | 已完成（EXP-001，tag `exp-csi-refactor-phase1a`） |
 | Phase 1b | EXP-002 | P1-4 sidecar 版本对齐与 L1-04 验收口径 | 低-中 | 已完成（EXP-002，tag `exp-csi-refactor-phase1b`） |
 | Phase 2 | EXP-003 | 低风险核心重构：精确身份、per-mount 串行化、FuseSupervisor、清理错误语义、controller/node 懒初始化 | 中 | 已完成（EXP-003，tag `exp-csi-refactor-phase2`） |
-| Phase 3 | EXP-004 | 保守 Reconciler/GC 与状态快照校验（Secret 仍为同步权威） | 中-高 | 已完成（EXP-004，tag `exp-csi-refactor-phase3`） |
+| Phase 3 | EXP-004 / EXP-004S | 保守 Reconciler/GC 与状态快照校验（Secret 仍为同步权威） | 中-高 | 已完成（EXP-004 + EXP-004S，tag `exp-csi-refactor-phase3` / `exp-csi-refactor-phase3-supplement`） |
 | Phase 4 | EXP-005 | 可选异步投影、节点本地 journal、更快 GC | 高 | 有条件探索（需 G-2、G-4 通过） |
 
 ## Phase 0：基线冻结（已完成）
@@ -119,7 +119,8 @@ external-provisioner v1.6.0 与 v5.0.1 均使用 `connection.OnConnectionLoss(co
 - 见 [EXP-004](./experiments/runs/EXP-004-conservative-reconciler/README.md)；镜像 `c67bcba7-r7`，代码 commit `6e0a631`；18 个新增 Phase 3 单测（含 `-race`）与全量单测通过。
 - 实现：`NewMountState` 对非 NotFound 读取错误/损坏快照 fail-closed，Secret 缺失/缺 key 仍允许空状态；快照结构校验；`UpdateSecretData` 5 次 GET+Update 并在 409 冲突时重试；保守协调器默认 30s 周期、2 轮稳定窗口，对账权威 Secret 快照/mountinfo/proc，仅在 staging 基目录内清理零引用状态挂载与无状态 runtime orphan，活跃锁/证据变化/快照不可用或错误时跳过并重置观察，清理失败保留观察重试并保留所有权，事件含 RequestID/MountKey/OldPID/NewPID/Action/Result/Detail；HealthChecker/FuseManager/nodeService 后台停止与 Driver.Stop 收尾。
 - 回归：L0/L1/L2-12/L3 子集/E4-00～E4-08 全通过，补充 L2-01/L2-02 验证 Secret 丢失/陈旧读保守跳过与重建路径；L0-12 已知 P2-1、L1 standalone SKIP、L3-15 已知 P2-4 OBSERVE 与旧口径一致；回归后 Secret 为空 `mounts:[]`、宿主无 FUSE/mount/测试 Pod 残留。
-- 残余：未执行多小时空载 soak 与集群级孤儿挂载注入 harness；HealthChecker 30s 周期与 probe 超时 goroutine 残留未变；P2-1/P2-4/controller HA 保留。回退点：`exp-csi-refactor-phase2`（`c8289d3`）或基线 `csi-stability-savepoint-r4`；阶段 tag `exp-csi-refactor-phase3`（本地，未推送）。
+- EXP-004 当时残余：未执行多小时空载 soak 与集群级孤儿挂载注入 harness（已由下方 EXP-004S 补充闭合）；HealthChecker 30s 周期与 probe 超时 goroutine 残留未变；P2-1/P2-4/controller HA 保留。回退点：`exp-csi-refactor-phase2`（`c8289d3`）或基线 `csi-stability-savepoint-r4`；阶段 tag `exp-csi-refactor-phase3`（本地，未推送）。
+- 补充验证（EXP-004S，2026-12-17）：TDD 新增 harness 单测与 L2-13/L2-14；54 项 harness 单测通过，L2-13 真实 FUSE 零引用状态挂载与 runtime orphan 经 `pending→ok` 稳定窗口自动清理、staging 基目录外不触碰、引用中 baseline 不受影响（清理收敛 57.17s）；L2-14 600s 空载 soak（39 样本）无 FUSE/mount/state 泄漏、无重启/PID 变化、读写正常，结束后无残留。详见 [supplement-cluster-soak](./experiments/runs/EXP-004-conservative-reconciler/supplement-cluster-soak/README.md)；tag `exp-csi-refactor-phase3-supplement`（本地，未推送）。
 
 ## Phase 4：可选探索（EXP-005）
 
