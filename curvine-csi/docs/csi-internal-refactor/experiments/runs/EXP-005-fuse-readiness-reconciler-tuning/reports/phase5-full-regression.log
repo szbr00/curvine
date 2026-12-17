@@ -1,0 +1,249 @@
+START 2026-12-17 12:04:18
+=== L0 2026-12-17 12:04:18 ===
+run_id=20261217-120418 base_fs=/csi-stability/20261217-120418 snapshots=/home/myles/桌面/project/curvine-csi/env/reports/snapshots/20261217-120418
+[L0-01] StorageClass 参数校验 ...
+[L0-01] PASS (25.8s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261217-120418.md
+[L0-02] 保留键、拒绝键与屏蔽键 ...
+[L0-02] PASS (32.5s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261217-120418.md
+[L0-03] FUSE/client 参数透传与非法参数 ...
+[L0-03] PASS (28.9s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261217-120418.md
+[L0-04] 参数分桶与 mountKey 共享/隔离 ...
+[L0-04] PASS (42.3s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261217-120418.md
+[L0-05] path-type 语义 ...
+[L0-05] PASS (31.0s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261217-120418.md
+[L0-06] 静态卷挂载与路径校验 ...
+[L0-06] PASS (15.0s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261217-120418.md
+[L0-07] 读写模式与数据完整性 ...
+[L0-07] PASS (21.8s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261217-120418.md
+[L0-08] DeleteVolume 幂等与安全拒绝 ...
+[L0-08] PASS (47.5s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261217-120418.md
+[L0-09] CreateVolume 幂等 ...
+[L0-09] PASS (15.6s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261217-120418.md
+[L0-10] Node RPC 幂等与卸载清理 ...
+[L0-10] PASS (21.0s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261217-120418.md
+[L0-11] 状态载体基线一致性 ...
+[L0-11] PASS (26.2s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261217-120418.md
+[L0-12] 能力声明自洽 ...
+[L0-12] FAIL(已知缺陷基线) (2.5s)
+    FAIL: plugin does not declare OFFLINE volume expansion: plugin_capabilities=['SERVICE_CONTROLLER_SERVICE', 'VOLUME_EXPANSION_OFFLINE']
+    FAIL: Expand RPCs match declared capabilities (Controller/NodeExpand implemented): controller-expand={"code": "Unimplemented", "message": "rpc error: code = Unimplemented desc = ", "ok": false}; node-expand={"code": "Unimplemented", "message": "rpc error: code = Unimplemented desc = NodeExpandVolume not implemented", "ok": false}
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261217-120418.md
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261217-120418.md
+
+=== SUMMARY ===
+L0-01: PASS
+L0-02: PASS
+L0-03: PASS
+L0-04: PASS
+L0-05: PASS
+L0-06: PASS
+L0-07: PASS
+L0-08: PASS
+L0-09: PASS
+L0-10: PASS
+L0-11: PASS
+L0-12: FAIL(已知缺陷基线)
+SUITE_L0_RC=0 2026-12-17 12:11:15
+=== L1 2026-12-17 12:11:15 ===
+run_id=20261217-121115 base_fs=/csi-stability/l1-20261217-121115 mode=embedded snapshots=/home/myles/桌面/project/curvine-csi/env/reports/snapshots/20261217-121115
+[L1-01] 控制面空闲重启 ...
+[L1-01] PASS (40.4s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L1-20261217-121115.md
+[L1-02] CreateVolume 过程中控制面被杀 ...
+[L1-02] PASS (102.7s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L1-20261217-121115.md
+[L1-03] DeleteVolume 过程中控制面被杀 ...
+[L1-03] PASS (74.4s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L1-20261217-121115.md
+[L1-04] 控制面容器重启与 sidecar 故障域 ...
+[L1-04] PASS (54.5s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L1-20261217-121115.md
+[L1-05] 节点插件重启 — embedded ...
+[L1-05] PASS (37.5s)
+    FAIL: embedded container restart: same Pod auto-recovers without recreation: read_rc=1; out=cat: can't open '/data/base.txt': Socket not connected
+command terminated with exit code 1
+    FAIL: embedded pod deletion: same Pod auto-recovers without recreation: read_rc=1; out=cat: can't open '/data/after-a.txt': Socket not connected
+command terminated with exit code 1
+report: /home/myles/桌面/project/curvine-csi/env/reports/L1-20261217-121115.md
+[L1-06] 节点插件重启 — standalone ...
+[L1-06] SKIP (0.1s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L1-20261217-121115.md
+[L1-07] FUSE 异常退出 — embedded ...
+[L1-07] PASS (38.1s)
+    FAIL: FUSE kill auto-recovery without operator action: procs=[]; v1_rc=1; v2_rc=1
+report: /home/myles/桌面/project/curvine-csi/env/reports/L1-20261217-121115.md
+[L1-08] FUSE 容器崩溃 — standalone ...
+[L1-08] SKIP (0.1s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L1-20261217-121115.md
+[L1-09] standalone 挂载 Pod 被删除/驱逐 ...
+[L1-09] SKIP (0.1s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L1-20261217-121115.md
+[L1-10] 故障隔离与共享挂载安全 ...
+[L1-10] PASS (55.2s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L1-20261217-121115.md
+[L1-11] 控制面不可用时的数据面与存量卷新建 Pod ...
+[L1-11] PASS (44.8s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L1-20261217-121115.md
+report: /home/myles/桌面/project/curvine-csi/env/reports/L1-20261217-121115.md
+
+=== SUMMARY ===
+L1-01: PASS
+L1-02: PASS
+L1-03: PASS
+L1-04: PASS
+L1-05: PASS
+L1-06: SKIP
+L1-07: PASS
+L1-08: SKIP
+L1-09: SKIP
+L1-10: PASS
+L1-11: PASS
+SUITE_L1_RC=0 2026-12-17 12:19:34
+=== L2 2026-12-17 12:19:34 ===
+run_id=20261217-121934 base_fs=/csi-stability/l2-20261217-121934 mode=embedded snapshots=/home/myles/桌面/project/curvine-csi/env/reports/snapshots/20261217-121934
+[L2-01] embedded Secret 丢失（插件运行中） ...
+[L2-01] PASS (45.2s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-121934.md
+[L2-02] embedded Secret 丢失 + 节点插件重启 ...
+[L2-02] PASS (27.6s)
+    FAIL: same Pod auto-recovers after Secret loss + node restart: read_rc=1; out=cat: can't open '/data/base.txt': Socket not connected
+command terminated with exit code 1
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-121934.md
+[L2-03] standalone ConfigMap/state.json 丢失 ...
+[L2-03] SKIP (0.1s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-121934.md
+[L2-04] standalone state.json 损坏/字段异常 ...
+[L2-04] SKIP (0.1s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-121934.md
+[L2-05] pending stage 崩溃窗口与 GC 竞争 ...
+[L2-05] SKIP (0.1s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-121934.md
+[L2-06] orphan 挂载 Pod 清理 ...
+[L2-06] SKIP (0.1s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-121934.md
+[L2-07] DaemonSet 滚动更新 — embedded ...
+[L2-07] PASS (51.3s)
+    FAIL: existing Pod auto-recovers I/O after DS rollout without recreation: read_rc=1; stream=->
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-121934.md
+[L2-08] DaemonSet 滚动更新 — standalone ...
+[L2-08] SKIP (0.1s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-121934.md
+[L2-09] Controller Deployment 滚动更新 ...
+[L2-09] PASS (54.1s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-121934.md
+[L2-10] 节点重启 ...
+[L2-10] SKIP (0.0s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-121934.md
+[L2-11] kubelet / containerd 重启 ...
+[L2-11] SKIP (0.0s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-121934.md
+[L2-12] 并发故障与状态恢复小压测 ...
+[L2-12] PASS (130.8s)
+    FAIL: baseline Pod auto-recovers after mixed faults without recreation: auto_ok=False
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-121934.md
+[L2-13] embedded 协调器孤儿挂载注入自动清理 ...
+[L2-13] PASS (85.6s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-121934.md
+[L2-14] embedded 协调器空载长稳 soak ...
+[L2-14] PASS (143.9s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-121934.md
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-121934.md
+
+=== SUMMARY ===
+L2-01: PASS
+L2-02: PASS
+L2-03: SKIP
+L2-04: SKIP
+L2-05: SKIP
+L2-06: SKIP
+L2-07: PASS
+L2-08: SKIP
+L2-09: PASS
+L2-10: SKIP
+L2-11: SKIP
+L2-12: PASS
+L2-13: PASS
+L2-14: PASS
+SUITE_L2_RC=0 2026-12-17 12:29:20
+=== L3 2026-12-17 12:29:20 ===
+run_id=20261217-122920 base_fs=/csi-stability/l3-20261217-122920 mode=embedded snapshots=/home/myles/桌面/project/curvine-csi/env/reports/snapshots/20261217-122920
+[L3-01] embedded 单挂载点热重启（D1 基线） ...
+[L3-01] PASS (71.0s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L3-20261217-122920.md
+[L3-02] embedded 多挂载点/共享挂载隔离热重启（D1 基线） ...
+[L3-02] PASS (61.9s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L3-20261217-122920.md
+[L3-03] standalone 挂载 Pod SIGUSR1 现状基线 ...
+[L3-03] SKIP (0.1s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L3-20261217-122920.md
+[L3-06] 热重启后新建卷/新 Pod 复用与隔离（D1 基线） ...
+[L3-06] PASS (59.1s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L3-20261217-122920.md
+[L3-14] 热重启参数与客户端配置一致性（D1 基线） ...
+[L3-14] PASS (36.7s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L3-20261217-122920.md
+[L3-15] 可观测性、状态载体与状态文件清理（D1 基线） ...
+[L3-15] OBSERVE(现状基线) (21.0s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L3-20261217-122920.md
+report: /home/myles/桌面/project/curvine-csi/env/reports/L3-20261217-122920.md
+summary:
+L3-01: PASS
+L3-02: PASS
+L3-03: SKIP
+L3-06: PASS
+L3-14: PASS
+L3-15: OBSERVE(现状基线)
+SUITE_L3_RC=0 2026-12-17 12:33:38
+=== E4 2026-12-17 12:33:38 ===
+run_id=20261217-123338 base_fs=/csi-stability/e4-20261217-123338 mode=embedded snapshots=/home/myles/桌面/project/curvine-csi/env/reports/snapshots/20261217-123338
+[E4-00] embedded 注入与观测能力预检 ...
+[E4-00] PASS (22.7s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/E4-20261217-123338.md
+[E4-01] embedded worker 单次重启 ...
+[E4-01] PASS (25.0s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/E4-20261217-123338.md
+[E4-02] embedded master 单次重启 ...
+[E4-02] PASS (60.0s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/E4-20261217-123338.md
+[E4-03] embedded master+worker 同时中断与恢复 ...
+[E4-03] PASS (45.4s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/E4-20261217-123338.md
+[E4-04] 后端重启期间卷生命周期并发 ...
+[E4-04] PASS (41.3s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/E4-20261217-123338.md
+[E4-05] embedded FUSE connection abort/EIO 注入（存量卷） ...
+[E4-05] PASS (30.7s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/E4-20261217-123338.md
+[E4-06] FUSE EIO/连接中止后新建/重建与清理 ...
+[E4-06] PASS (60.9s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/E4-20261217-123338.md
+[E4-07] 后端中断 + FUSE SIGUSR1 热重启组合（D1） ...
+[E4-07] PASS (28.5s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/E4-20261217-123338.md
+[E4-08] 连续后端重启/EIO 注入与可观测性 ...
+[E4-08] PASS (41.4s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/E4-20261217-123338.md
+report: /home/myles/桌面/project/curvine-csi/env/reports/E4-20261217-123338.md
+summary:
+E4-00: PASS
+E4-01: PASS
+E4-02: PASS
+E4-03: PASS
+E4-04: PASS
+E4-05: PASS
+E4-06: PASS
+E4-07: PASS
+E4-08: PASS
+SUITE_E4_RC=0 2026-12-17 12:40:40
+END 2026-12-17 12:40:40

@@ -1,0 +1,61 @@
+=== RUN   TestPhase5BaselineFuseLaunchLatency
+=== RUN   TestPhase5BaselineFuseLaunchLatency/workers-1
+    phase5_baseline_test.go:90: workers=1 elapsed=1.563687ms avg_per_launch=1.563687ms mount_verify=already_ready
+=== RUN   TestPhase5BaselineFuseLaunchLatency/workers-8
+    phase5_baseline_test.go:90: workers=8 elapsed=2.407706ms avg_per_launch=300.963µs mount_verify=already_ready
+--- PASS: TestPhase5BaselineFuseLaunchLatency (0.01s)
+=== RUN   TestPhase5BaselineMultiMountRecovery
+=== RUN   TestPhase5BaselineMultiMountRecovery/mounts-1
+    phase5_baseline_test.go:156: mounts=1 elapsed=32.052µs avg_per_mount=32.052µs max_concurrent_spawns=1 spawn_delay=0s
+=== RUN   TestPhase5BaselineMultiMountRecovery/mounts-100
+    phase5_baseline_test.go:156: mounts=100 elapsed=744.666µs avg_per_mount=7.446µs max_concurrent_spawns=1 spawn_delay=0s
+=== RUN   TestPhase5BaselineMultiMountRecovery/mounts-200
+    phase5_baseline_test.go:156: mounts=200 elapsed=2.059564ms avg_per_mount=10.297µs max_concurrent_spawns=1 spawn_delay=0s
+=== RUN   TestPhase5BaselineMultiMountRecovery/mounts-1000
+    phase5_baseline_test.go:156: mounts=1000 elapsed=7.661579ms avg_per_mount=7.661µs max_concurrent_spawns=1 spawn_delay=0s
+--- PASS: TestPhase5BaselineMultiMountRecovery (0.01s)
+=== RUN   TestPhase5BaselineSecretSnapshotWrite
+=== RUN   TestPhase5BaselineSecretSnapshotWrite/mounts-1
+    phase5_baseline_test.go:209: mounts=1 payload=287 bytes iterations=20 avg=44.537µs min=16.973µs max=166.004µs
+=== RUN   TestPhase5BaselineSecretSnapshotWrite/mounts-100
+    phase5_baseline_test.go:209: mounts=100 payload=27512 bytes iterations=20 avg=120.183µs min=74.127µs max=390.542µs
+=== RUN   TestPhase5BaselineSecretSnapshotWrite/mounts-200
+    phase5_baseline_test.go:209: mounts=200 payload=55012 bytes iterations=20 avg=227.252µs min=128.955µs max=461.289µs
+=== RUN   TestPhase5BaselineSecretSnapshotWrite/mounts-1000
+    phase5_baseline_test.go:209: mounts=1000 payload=275012 bytes iterations=5 avg=1.170646ms min=664.113µs max=1.933842ms
+--- PASS: TestPhase5BaselineSecretSnapshotWrite (0.02s)
+=== RUN   TestPhase5BaselineReconcilerPass
+=== RUN   TestPhase5BaselineReconcilerPass/mounts-1
+    phase5_baseline_test.go:257: mounts=1 iterations=5 pass_avg=8.64µs total=43.203µs default_interval=30s default_grace_runs=2 cleanup_window_floor=1m0s
+=== RUN   TestPhase5BaselineReconcilerPass/mounts-100
+    phase5_baseline_test.go:257: mounts=100 iterations=5 pass_avg=320.181µs total=1.600906ms default_interval=30s default_grace_runs=2 cleanup_window_floor=1m0s
+=== RUN   TestPhase5BaselineReconcilerPass/mounts-200
+    phase5_baseline_test.go:257: mounts=200 iterations=5 pass_avg=387.09µs total=1.935451ms default_interval=30s default_grace_runs=2 cleanup_window_floor=1m0s
+=== RUN   TestPhase5BaselineReconcilerPass/mounts-1000
+    phase5_baseline_test.go:257: mounts=1000 iterations=5 pass_avg=2.049586ms total=10.247933ms default_interval=30s default_grace_runs=2 cleanup_window_floor=1m0s
+--- PASS: TestPhase5BaselineReconcilerPass (0.02s)
+=== RUN   TestPhase5LaunchFuseProcessFastReadyWithoutFixedWait
+    phase5_opt_test.go:77: fast_ready_launch elapsed=313.497µs verify_calls=1 pid=961347
+--- PASS: TestPhase5LaunchFuseProcessFastReadyWithoutFixedWait (0.00s)
+=== RUN   TestPhase5LaunchFuseProcessPollsUntilMountReady
+    phase5_opt_test.go:106: polled_launch elapsed=40.592795ms verify_calls=3
+--- PASS: TestPhase5LaunchFuseProcessPollsUntilMountReady (0.04s)
+=== RUN   TestPhase5LaunchFuseProcessVerifyFailureKillsProcessAndCleansUp
+--- PASS: TestPhase5LaunchFuseProcessVerifyFailureKillsProcessAndCleansUp (0.04s)
+=== RUN   TestPhase5LaunchFuseProcessVerifyTimeoutKeepsRunningProcess
+--- PASS: TestPhase5LaunchFuseProcessVerifyTimeoutKeepsRunningProcess (0.05s)
+=== RUN   TestPhase5ResolveReconcileConfig
+=== RUN   TestPhase5ResolveReconcileConfig/defaults
+=== RUN   TestPhase5ResolveReconcileConfig/explicit_values
+=== RUN   TestPhase5ResolveReconcileConfig/invalid_interval_text
+=== RUN   TestPhase5ResolveReconcileConfig/zero_interval
+=== RUN   TestPhase5ResolveReconcileConfig/negative_interval
+=== RUN   TestPhase5ResolveReconcileConfig/interval_below_minimum
+=== RUN   TestPhase5ResolveReconcileConfig/invalid_grace_text
+=== RUN   TestPhase5ResolveReconcileConfig/zero_grace
+=== RUN   TestPhase5ResolveReconcileConfig/negative_grace
+--- PASS: TestPhase5ResolveReconcileConfig (0.00s)
+=== RUN   TestPhase5ReconcilerUsesConfiguredGraceWindowBeforeCleanup
+--- PASS: TestPhase5ReconcilerUsesConfiguredGraceWindowBeforeCleanup (0.00s)
+PASS
+ok  	github.com/curvineio/curvine-csi/pkg/csi	0.200s

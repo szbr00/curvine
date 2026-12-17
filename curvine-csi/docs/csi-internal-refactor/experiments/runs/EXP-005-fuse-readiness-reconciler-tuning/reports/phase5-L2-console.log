@@ -1,0 +1,64 @@
+run_id=20261217-121934 base_fs=/csi-stability/l2-20261217-121934 mode=embedded snapshots=/home/myles/桌面/project/curvine-csi/env/reports/snapshots/20261217-121934
+[L2-01] embedded Secret 丢失（插件运行中） ...
+[L2-01] PASS (45.2s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-121934.md
+[L2-02] embedded Secret 丢失 + 节点插件重启 ...
+[L2-02] PASS (27.6s)
+    FAIL: same Pod auto-recovers after Secret loss + node restart: read_rc=1; out=cat: can't open '/data/base.txt': Socket not connected
+command terminated with exit code 1
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-121934.md
+[L2-03] standalone ConfigMap/state.json 丢失 ...
+[L2-03] SKIP (0.1s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-121934.md
+[L2-04] standalone state.json 损坏/字段异常 ...
+[L2-04] SKIP (0.1s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-121934.md
+[L2-05] pending stage 崩溃窗口与 GC 竞争 ...
+[L2-05] SKIP (0.1s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-121934.md
+[L2-06] orphan 挂载 Pod 清理 ...
+[L2-06] SKIP (0.1s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-121934.md
+[L2-07] DaemonSet 滚动更新 — embedded ...
+[L2-07] PASS (51.3s)
+    FAIL: existing Pod auto-recovers I/O after DS rollout without recreation: read_rc=1; stream=->
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-121934.md
+[L2-08] DaemonSet 滚动更新 — standalone ...
+[L2-08] SKIP (0.1s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-121934.md
+[L2-09] Controller Deployment 滚动更新 ...
+[L2-09] PASS (54.1s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-121934.md
+[L2-10] 节点重启 ...
+[L2-10] SKIP (0.0s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-121934.md
+[L2-11] kubelet / containerd 重启 ...
+[L2-11] SKIP (0.0s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-121934.md
+[L2-12] 并发故障与状态恢复小压测 ...
+[L2-12] PASS (130.8s)
+    FAIL: baseline Pod auto-recovers after mixed faults without recreation: auto_ok=False
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-121934.md
+[L2-13] embedded 协调器孤儿挂载注入自动清理 ...
+[L2-13] PASS (85.6s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-121934.md
+[L2-14] embedded 协调器空载长稳 soak ...
+[L2-14] PASS (143.9s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-121934.md
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-121934.md
+
+=== SUMMARY ===
+L2-01: PASS
+L2-02: PASS
+L2-03: SKIP
+L2-04: SKIP
+L2-05: SKIP
+L2-06: SKIP
+L2-07: PASS
+L2-08: SKIP
+L2-09: PASS
+L2-10: SKIP
+L2-11: SKIP
+L2-12: PASS
+L2-13: PASS
+L2-14: PASS

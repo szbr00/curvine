@@ -1,0 +1,54 @@
+run_id=20261217-120418 base_fs=/csi-stability/20261217-120418 snapshots=/home/myles/桌面/project/curvine-csi/env/reports/snapshots/20261217-120418
+[L0-01] StorageClass 参数校验 ...
+[L0-01] PASS (25.8s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261217-120418.md
+[L0-02] 保留键、拒绝键与屏蔽键 ...
+[L0-02] PASS (32.5s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261217-120418.md
+[L0-03] FUSE/client 参数透传与非法参数 ...
+[L0-03] PASS (28.9s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261217-120418.md
+[L0-04] 参数分桶与 mountKey 共享/隔离 ...
+[L0-04] PASS (42.3s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261217-120418.md
+[L0-05] path-type 语义 ...
+[L0-05] PASS (31.0s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261217-120418.md
+[L0-06] 静态卷挂载与路径校验 ...
+[L0-06] PASS (15.0s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261217-120418.md
+[L0-07] 读写模式与数据完整性 ...
+[L0-07] PASS (21.8s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261217-120418.md
+[L0-08] DeleteVolume 幂等与安全拒绝 ...
+[L0-08] PASS (47.5s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261217-120418.md
+[L0-09] CreateVolume 幂等 ...
+[L0-09] PASS (15.6s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261217-120418.md
+[L0-10] Node RPC 幂等与卸载清理 ...
+[L0-10] PASS (21.0s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261217-120418.md
+[L0-11] 状态载体基线一致性 ...
+[L0-11] PASS (26.2s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261217-120418.md
+[L0-12] 能力声明自洽 ...
+[L0-12] FAIL(已知缺陷基线) (2.5s)
+    FAIL: plugin does not declare OFFLINE volume expansion: plugin_capabilities=['SERVICE_CONTROLLER_SERVICE', 'VOLUME_EXPANSION_OFFLINE']
+    FAIL: Expand RPCs match declared capabilities (Controller/NodeExpand implemented): controller-expand={"code": "Unimplemented", "message": "rpc error: code = Unimplemented desc = ", "ok": false}; node-expand={"code": "Unimplemented", "message": "rpc error: code = Unimplemented desc = NodeExpandVolume not implemented", "ok": false}
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261217-120418.md
+report: /home/myles/桌面/project/curvine-csi/env/reports/L0-20261217-120418.md
+
+=== SUMMARY ===
+L0-01: PASS
+L0-02: PASS
+L0-03: PASS
+L0-04: PASS
+L0-05: PASS
+L0-06: PASS
+L0-07: PASS
+L0-08: PASS
+L0-09: PASS
+L0-10: PASS
+L0-11: PASS
+L0-12: FAIL(已知缺陷基线)

@@ -1,0 +1,8 @@
+run_id=20261217-120254 base_fs=/csi-stability/l2-20261217-120254 mode=embedded snapshots=/home/myles/桌面/project/curvine-csi/env/reports/snapshots/20261217-120254
+[L2-13] embedded 协调器孤儿挂载注入自动清理 ...
+[L2-13] PASS (57.0s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-120254.md
+report: /home/myles/桌面/project/curvine-csi/env/reports/L2-20261217-120254.md
+
+=== SUMMARY ===
+L2-13: PASS

@@ -11,7 +11,7 @@
 | Phase 1b | EXP-002 | P1-4 sidecar 版本对齐与 L1-04 验收口径 | 低-中 | 已完成（EXP-002，tag `exp-csi-refactor-phase1b`） |
 | Phase 2 | EXP-003 | 低风险核心重构：精确身份、per-mount 串行化、FuseSupervisor、清理错误语义、controller/node 懒初始化 | 中 | 已完成（EXP-003，tag `exp-csi-refactor-phase2`） |
 | Phase 3 | EXP-004 / EXP-004S / EXP-004M | 保守 Reconciler/GC 与状态快照校验（Secret 仍为同步权威），并完成 Helm 部署与合并前全量回归门禁 | 中-高 | 已完成（EXP-004 + EXP-004S + EXP-004M，tag `exp-csi-refactor-phase3` / `exp-csi-refactor-phase3-supplement` / `exp-csi-refactor-phase3-merge-gate`） |
-| Phase 4 | EXP-004G / EXP-005 | 前置技术验证 G-2/G-4；可选异步投影、节点本地 journal、更快 GC | 高 | 有条件探索（G-2/G-4 已通过 EXP-004G；EXP-005 待单独评审） |
+| Phase 4 | EXP-004G / EXP-005 | 前置技术验证 G-2/G-4；窄范围 FUSE 启动就绪轮询与 Reconciler 节奏可配置（异步投影/本地 journal 不引入） | 高 | 已完成（EXP-004G 通过；EXP-005 通过，tag `exp-csi-refactor-phase5`，本地未推送） |
 
 ## Phase 0：基线冻结（已完成）
 
@@ -138,13 +138,16 @@ external-provisioner v1.6.0 与 v5.0.1 均使用 `connection.OnConnectionLoss(co
 - G-4（状态迁移/丢失收敛）：PASS。集群 G4-01 注入外部 stale（`validate_snapshot/skip_stale`，2.292s 观察）、删除 Secret（`Secret snapshot unavailable, skipping cleanup`，18.818s 观察）、损坏 `mounts.json`（fail-closed，19.839s 观察），均不清理、不杀 FUSE、存量 Pod UID/I/O 不变，下一次新卷 mutation 在 8.189s / 8.228s / 8.206s 恢复全量权威快照（ref-count 2→3→4），最终清理无残留；Go 矩阵 24 项（含 `-race`）覆盖 10 个 mutation 写失败回滚重试、Secret 丢失/缺 key/损坏/外部 stale/零引用 stale、Stage/Publish 局部失败重试与 Reconciler 收敛；harness 57 项单测通过。
 - 决策：G-2/G-4 通过，保留同步 Secret 权威与保守 reconciler，不引入异步投影或本地 journal，继续单写者 + 幂等 mutation + 失败回滚重试。Phase 4/EXP-005 仍为有条件探索，是否启动及范围待单独评审。
 
-### EXP-005 探索方向
+### EXP-005 窄范围实现（已完成，2026-12-17）
 
-仅在前置技术验证 G-2、G-4 通过后评审是否启动：
+- 记录见 [EXP-005-fuse-readiness-reconciler-tuning](./experiments/runs/EXP-005-fuse-readiness-reconciler-tuning/README.md)；镜像 `127.0.0.1:5000/curvine-test/runtime:c67bcba7-r9`，代码 `592a8fb`，tag `exp-csi-refactor-phase5`（本地，未推送）。
+- 范围：纳入挂载恢复、FUSE 启动延迟、Secret 快照写入与 reconciler 单轮扫描基线（1/100/200/1000 规模）；`launchFuseProcess` 固定 500ms 等待改为总 5s 内按 50ms 轮询 `verifyMountPoint`（快路径立即返回，验证失败仍 kill+Wait+清理挂载点，验证调用挂起保留旧行为 warning）；reconciler 新增 `RECONCILE_INTERVAL`（默认 30s、最小 1s）与 `RECONCILE_GRACE_RUNS`（默认 2、最小 1），非法值回退默认；工作区 Helm chart（非 git）支持 `node.reconcileInterval`/`node.reconcileGraceRuns` 条件渲染 env。明确排除 Secret 异步投影、节点本地 journal/cache、Secret schema/分片/写顺序变更、GC 清理条件放宽、HealthChecker 周期、P2-1/P2-4 与 controller HA。
+- 结果：基线 FUSE 启动 workers=1 `506.24ms`、workers=8 `509.94ms`，优化后 `1.56ms`/`2.41ms`（快路径 `313.5µs`）；多挂载恢复/Secret 写/reconciler 单轮扫描在 1000 规模为毫秒级且量级不变（未改对应路径）；默认配置 L2-13 清理 `54.62s` 与 EXP-004M `55.21s` 一致，`RECONCILE_INTERVAL=15s` 时 `25.35s`（pending→ok 间隔 15s），清理条件与安全断言保持。Go 全量 `8.613s`、race 子集 `1.761s`、harness 57 项通过；L0-01～11 PASS、L0-12 已知 P2-1；L1 可用项 PASS/standalone SKIP；L2-01/02/07/09/12/13/14 PASS；L3-01/02/06/14 PASS、L3-15 OBSERVE；E4-00～08 PASS，`pod_recreated_count=1`（E4-08 fuse-abort B1 重建），`T_recover=120s` 内恢复，回归后 Secret 空 `mounts:[]`、无残留。
+- 决策：保留；不引入异步投影/本地 journal/Secret schema 变更/GC 条件放宽。
 
-- 节点本地 journal/cache 与 Secret 异步投影；
-- 更快 GC 与并发挂载恢复；
-- 任何引入新字段或写先后顺序变化的方案必须提供旧版本降级、双写冲突和崩溃点恢复测试，并单独 gate。
+### 原探索方向（EXP-004G/EXP-005 评审输入）
+
+- 节点本地 journal/cache 与 Secret 异步投影、更快 GC 与并发挂载恢复、任何引入新字段或写先后顺序变化的方案均需单独 gate；EXP-004G 与 EXP-005 基线均未显示需要引入这些高风险改动的瓶颈，本阶段不实施。
 
 ## 每次实验的统一执行流程
 

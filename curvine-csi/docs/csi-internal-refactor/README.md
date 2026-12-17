@@ -1,6 +1,6 @@
 # curvine-csi 内部重构实验方案
 
-> 状态：Phase 0、Phase 1a/EXP-001、Phase 1b/EXP-002、Phase 2/EXP-003 与 Phase 3/EXP-004（含补充验证 EXP-004S 与合并前门禁 EXP-004M）已通过；Phase 4 前置技术验证 G-2/G-4 已通过（EXP-004G），Phase 4/EXP-005 仍为有条件探索待单独评审
+> 状态：Phase 0、Phase 1a/EXP-001、Phase 1b/EXP-002、Phase 2/EXP-003、Phase 3/EXP-004（含补充验证 EXP-004S 与合并前门禁 EXP-004M）与 Phase 4 前置技术验证 EXP-004G 已通过；Phase 4/EXP-005 已按窄范围完成并通过（FUSE 启动就绪轮询与 Reconciler 节奏可配置，不引入异步投影/本地 journal/Secret schema 变更/GC 条件放宽）
 > 初始保存点：`da827bcce911d25cd6a0852c6d1e91f26bcc676d`（tag：`csi-stability-savepoint-r4`）
 > 基线分支：`feature/csi-stability`（保持指向保存点，不随实验推进）
 > 实验分支：`exp/csi-internal-refactor`（按阶段小步提交，可随时回退）
@@ -43,6 +43,7 @@
 | [experiments/runs/EXP-004-conservative-reconciler/supplement-cluster-soak/](./experiments/runs/EXP-004-conservative-reconciler/supplement-cluster-soak/README.md) | Phase 3 补充（EXP-004S）：集群级孤儿挂载注入 L2-13 与 600s 空载 soak L2-14 |
 | [experiments/runs/EXP-004-conservative-reconciler/merge-gate-helm-regression/](./experiments/runs/EXP-004-conservative-reconciler/merge-gate-helm-regression/README.md) | Phase 3 合并前门禁（EXP-004M）：镜像 r8、Helm chart 打包安装与 L0～L3/E4 全量回归 |
 | [experiments/runs/EXP-004G-phase4-preflight-g2-g4/](./experiments/runs/EXP-004G-phase4-preflight-g2-g4/README.md) | Phase 4 前置技术验证（EXP-004G）：G-2 hostPath 传播时序与 G-4 状态丢失/陈旧收敛 |
+| [experiments/runs/EXP-005-fuse-readiness-reconciler-tuning/](./experiments/runs/EXP-005-fuse-readiness-reconciler-tuning/README.md) | Phase 4 窄范围（EXP-005）：挂载恢复/Secret/reconciler 基线、FUSE 启动就绪轮询、Reconciler 节奏 env 可配 |
 
 ## 4. 当前基线事实
 
@@ -53,10 +54,11 @@
 - 已完成 Phase 2（EXP-003，镜像 `c67bcba7-r6`）：不透明 `volumeID` 查找接口、per-mount 生命周期串行化与跨 mount 并发、Secret 写入不阻塞状态读且失败回滚、FuseSupervisor 统一进程身份、清理失败返回可重试错误并保留所有权、unary interceptor panic 恢复、controller/node/PV 懒初始化；23 个新增单测与全量单测通过，L0/L1/L2-12/L3 子集/E4-00～E4-08 通过，内嵌基线容量字节不变，跨 mount 启动并发由 1 提升至 8，Secret 写期间状态读不再阻塞。
 - 已完成 Phase 3（EXP-004，镜像 `c67bcba7-r7`）：`NewMountState` fail-closed 与快照结构校验、Secret `UpdateSecretData` 409 重试、保守协调器（权威 Secret 快照对账、内存/Secret 不一致 skip_stale、30s 周期 + 2 轮稳定窗口、活跃锁 skip_busy、仅清理 staging 基目录下零引用挂载与无状态 runtime orphan、清理失败保留观察重试、结构化事件日志）、HealthChecker/FuseManager/nodeService 后台停止与 Driver.Stop 收尾；18 个新增单测与 `-race` 通过，L0/L1/L2-12/L3 子集/E4-00～E4-08 通过，补充 L2-01/L2-02 验证 Secret 丢失/陈旧读保守跳过与重建路径，回归后无残留；内嵌容量字节与并发指标未退化。EXP-004S 补充完成集群级验证：54 项 harness 单测通过，L2-13 真实 FUSE 零引用状态挂载与 runtime orphan 注入后均在稳定窗口（pending→ok）自动清理、staging 基目录外挂载不触碰、引用中 baseline 不受影响；L2-14 600s 空载 soak（39 样本）FUSE/mount/state 计数恒为 1、PID 稳定、数据读写正常、无泄漏和残留。
 - 已完成合并前门禁（EXP-004M，镜像 `c67bcba7-r8` + Helm chart `0.2.0-alpha`）：Helm lint/package/install 成功（release `curvine-csi` deployed，controller/node 3/3 Running）；harness 54 单测、Go `pkg/csi` 单测与 L0/L1/L2/L3/E4 全量回归与已知基线一致，L2-13/L2-14 PASS，回归后无残留；Helm 本地适配（controller 独立 `mountMode`、移除无职责 attacher、补充 FUSE 基目录 env、移除未实现 metrics 端口、`preStop rm -f`）位于工作区 `env/helm/curvine-csi`。
-- 已完成 Phase 4 前置技术验证（EXP-004G，镜像未变更 `c67bcba7-r8`）：G-2 PASS（hostPath/Bidirectional 下 setup 最大 1.556s、teardown 最大 2.943s，因果顺序成立、host/node/Pod 可见、无残留，满足 `T_recover=120s`）；G-4 PASS（集群外部 stale/Secret 删除/快照损坏均保守跳过或 fail-closed、存量 Pod/FUSE PID 不变、I/O 持续，下一次 mutation 约 8.2s 恢复全量快照；Go 矩阵 24 项含 `-race`、harness 57 项单测通过）。决策：保留同步 Secret 权威与保守 reconciler，不引入异步投影/本地 journal；Phase 4/EXP-005 仍为有条件探索待单独评审。
+- 已完成 Phase 4 前置技术验证（EXP-004G，镜像未变更 `c67bcba7-r8`）：G-2 PASS（hostPath/Bidirectional 下 setup 最大 1.556s、teardown 最大 2.943s，因果顺序成立、host/node/Pod 可见、无残留，满足 `T_recover=120s`）；G-4 PASS（集群外部 stale/Secret 删除/快照损坏均保守跳过或 fail-closed、存量 Pod/FUSE PID 不变、I/O 持续，下一次 mutation 约 8.2s 恢复全量快照；Go 矩阵 24 项含 `-race`、harness 57 项单测通过）。决策：保留同步 Secret 权威与保守 reconciler，不引入异步投影/本地 journal；Phase 4/EXP-005 已按窄范围单独评审后启动。
+- 已完成 Phase 4 窄范围（EXP-005，镜像 `c67bcba7-r9`，代码 `592a8fb`）：基线测得 FUSE 启动固定 500ms 为主导延迟（workers=1 `506.24ms`、workers=8 `509.94ms`），改为总 5s 内按 50ms 轮询 `verifyMountPoint` 后快路径 `1.56ms`/`2.41ms`（单测快路径 `313.5µs`），验证失败仍 kill+Wait+清理挂载点、验证调用挂起保留旧行为 warning；reconciler 新增 `RECONCILE_INTERVAL`（默认 30s、最小 1s）与 `RECONCILE_GRACE_RUNS`（默认 2、最小 1），非法值回退默认，清理条件不变。集群验证 `RECONCILE_INTERVAL=15s` 下 L2-13 清理 `25.35s`（默认回归 `54.62s` 与 EXP-004M `55.21s` 一致）；Go 全量 `8.613s`、race 子集 `1.761s`、harness 57 项通过；L0/L1/L2/L3/E4 全量回归与已知基线一致（`pod_recreated_count=1` 仅 E4-08 fuse-abort B1 重建，`T_recover=120s` 内，零残留）。多挂载恢复（`max_concurrent_spawns=1`）、Secret 快照写入与 reconciler 单轮扫描 1000 规模均为毫秒级且量级不变，未改对应路径；明确不引入 Secret 异步投影、节点本地 journal/cache、Secret schema/分片/写顺序变更与 GC 清理条件放宽。
 - 尚未修复/后续阶段处理：
   - **P1-4 残余**：controller HA（多副本、leader election、PDB）未启用；当前单节点 k3s 环境与租约 RBAC 限制下按 G-5 暂缓，需多节点与租约权限后单独验证。sidecar 断连退出仍是既定行为，不在 CSI 进程内规避。
-  - **Phase 3 后残余**：`HealthChecker` 仍为 30s 周期且只查进程存活、probe 超时 goroutine 残留未修改；L0-12（P2-1 能力声明不一致）与 L3-15（P2-4 热重启日志缺失）保持已知基线；`NodeUnpublishVolume` 明确保留“只卸载 bind target、引用由 Unstage 释放”的语义。集群级孤儿注入与 600s 空载 soak 已由 EXP-004S 补充闭合，更长时长浸泡可按需复用 L2-14。G-2/G-4 已由 EXP-004G 通过，当前不引入异步投影/本地 journal；Phase 4/EXP-005 仍为有条件探索，是否启动待单独评审。
+  - **Phase 3 后残余**：`HealthChecker` 仍为 30s 周期且只查进程存活、probe 超时 goroutine 残留未修改；L0-12（P2-1 能力声明不一致）与 L3-15（P2-4 热重启日志缺失）保持已知基线；`NodeUnpublishVolume` 明确保留“只卸载 bind target、引用由 Unstage 释放”的语义。集群级孤儿注入与 600s 空载 soak 已由 EXP-004S 补充闭合，更长时长浸泡可按需复用 L2-14。G-2/G-4 已由 EXP-004G 通过，EXP-005 窄范围已完成且不引入异步投影/本地 journal/Secret schema 变更/GC 条件放宽；FUSE 热重启能力迁移到 CSI 及更底层重启/EIO 场景按后续路线另行评审。
 
 ## 5. 重构摘要
 

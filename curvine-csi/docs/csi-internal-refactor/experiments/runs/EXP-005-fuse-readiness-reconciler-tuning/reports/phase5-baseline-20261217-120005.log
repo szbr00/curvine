@@ -1,0 +1,38 @@
+=== RUN   TestPhase5BaselineFuseLaunchLatency
+=== RUN   TestPhase5BaselineFuseLaunchLatency/workers-1
+    phase5_baseline_test.go:90: workers=1 elapsed=506.242189ms avg_per_launch=506.242189ms mount_verify=already_ready
+=== RUN   TestPhase5BaselineFuseLaunchLatency/workers-8
+    phase5_baseline_test.go:90: workers=8 elapsed=509.938991ms avg_per_launch=63.742373ms mount_verify=already_ready
+--- PASS: TestPhase5BaselineFuseLaunchLatency (1.02s)
+=== RUN   TestPhase5BaselineMultiMountRecovery
+=== RUN   TestPhase5BaselineMultiMountRecovery/mounts-1
+    phase5_baseline_test.go:156: mounts=1 elapsed=144.063µs avg_per_mount=144.063µs max_concurrent_spawns=1 spawn_delay=0s
+=== RUN   TestPhase5BaselineMultiMountRecovery/mounts-100
+    phase5_baseline_test.go:156: mounts=100 elapsed=3.214032ms avg_per_mount=32.14µs max_concurrent_spawns=1 spawn_delay=0s
+=== RUN   TestPhase5BaselineMultiMountRecovery/mounts-200
+    phase5_baseline_test.go:156: mounts=200 elapsed=1.648928ms avg_per_mount=8.244µs max_concurrent_spawns=1 spawn_delay=0s
+=== RUN   TestPhase5BaselineMultiMountRecovery/mounts-1000
+    phase5_baseline_test.go:156: mounts=1000 elapsed=7.722829ms avg_per_mount=7.722µs max_concurrent_spawns=1 spawn_delay=0s
+--- PASS: TestPhase5BaselineMultiMountRecovery (0.02s)
+=== RUN   TestPhase5BaselineSecretSnapshotWrite
+=== RUN   TestPhase5BaselineSecretSnapshotWrite/mounts-1
+    phase5_baseline_test.go:209: mounts=1 payload=287 bytes iterations=20 avg=21.172µs min=16.843µs max=38.132µs
+=== RUN   TestPhase5BaselineSecretSnapshotWrite/mounts-100
+    phase5_baseline_test.go:209: mounts=100 payload=27512 bytes iterations=20 avg=127.684µs min=76.108µs max=302.925µs
+=== RUN   TestPhase5BaselineSecretSnapshotWrite/mounts-200
+    phase5_baseline_test.go:209: mounts=200 payload=55012 bytes iterations=20 avg=189.774µs min=129.518µs max=394.869µs
+=== RUN   TestPhase5BaselineSecretSnapshotWrite/mounts-1000
+    phase5_baseline_test.go:209: mounts=1000 payload=275012 bytes iterations=5 avg=1.076652ms min=746.431µs max=1.40374ms
+--- PASS: TestPhase5BaselineSecretSnapshotWrite (0.02s)
+=== RUN   TestPhase5BaselineReconcilerPass
+=== RUN   TestPhase5BaselineReconcilerPass/mounts-1
+    phase5_baseline_test.go:255: mounts=1 iterations=5 pass_avg=10.525µs total=52.627µs default_interval=30s default_grace_runs=2 cleanup_window_floor=1m0s
+=== RUN   TestPhase5BaselineReconcilerPass/mounts-100
+    phase5_baseline_test.go:255: mounts=100 iterations=5 pass_avg=283.975µs total=1.419877ms default_interval=30s default_grace_runs=2 cleanup_window_floor=1m0s
+=== RUN   TestPhase5BaselineReconcilerPass/mounts-200
+    phase5_baseline_test.go:255: mounts=200 iterations=5 pass_avg=492.408µs total=2.462043ms default_interval=30s default_grace_runs=2 cleanup_window_floor=1m0s
+=== RUN   TestPhase5BaselineReconcilerPass/mounts-1000
+    phase5_baseline_test.go:255: mounts=1000 iterations=5 pass_avg=2.139322ms total=10.696613ms default_interval=30s default_grace_runs=2 cleanup_window_floor=1m0s
+--- PASS: TestPhase5BaselineReconcilerPass (0.02s)
+PASS
+ok  	github.com/curvineio/curvine-csi/pkg/csi	1.082s
