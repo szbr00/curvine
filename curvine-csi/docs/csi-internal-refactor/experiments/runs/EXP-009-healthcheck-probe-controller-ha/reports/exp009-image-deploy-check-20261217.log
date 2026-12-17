@@ -1,0 +1,19 @@
+=== timestamp ===
+2026-12-17T14:55:54+08:00
+=== helm release ===
+[{"name":"curvine-csi","namespace":"curvine","revision":"10","updated":"2026-12-17 14:54:23.847964539 +0800 CST","status":"deployed","chart":"curvine-csi-0.2.0-alpha","app_version":"0.2.0-alpha"}]
+=== pods ===
+curvine-csi-controller-69fb69f474-qsq6j true,true,true Running 127.0.0.1:5000/curvine-test/runtime:c67bcba7-r13 127.0.0.1:5000/curvine-test/runtime@sha256:36564793748eb097936dd63816f52e84f3d2b3b534216dee2a627ec35d484197
+curvine-csi-node-f8wwr true,true,true Running 127.0.0.1:5000/curvine-test/runtime:c67bcba7-r13 127.0.0.1:5000/curvine-test/runtime@sha256:36564793748eb097936dd63816f52e84f3d2b3b534216dee2a627ec35d484197
+=== node plugin version ===
+pod=curvine-csi-node-f8wwr
+{
+  "component": "csi",
+  "release_version": "dev-test",
+  "git_commit": "ca38b3f",
+  "git_tag": "",
+  "git_branch": "exp/csi-internal-refactor",
+  "protocol_version": 1,
+  "min_protocol_version": 1,
+  "capabilities": []
+}

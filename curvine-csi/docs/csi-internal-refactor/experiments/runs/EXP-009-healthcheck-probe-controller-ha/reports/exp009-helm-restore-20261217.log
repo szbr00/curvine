@@ -1,0 +1,73 @@
+Release "curvine-csi" has been upgraded. Happy Helming!
+NAME: curvine-csi
+LAST DEPLOYED: Thu Dec 17 14:54:23 2026
+NAMESPACE: curvine
+STATUS: deployed
+REVISION: 10
+TEST SUITE: None
+NOTES:
+Curvine CSI has been installed.
+
+Release:
+  Name: curvine-csi
+  Namespace: curvine
+  CSI Driver: curvine
+
+Verify the release:
+  kubectl get csidriver curvine
+  kubectl get deployment -n curvine curvine-csi-controller
+  kubectl get daemonset -n curvine curvine-csi-node
+  kubectl get pods -n curvine -l app.kubernetes.io/instance=curvine-csi
+
+Inspect generated service accounts and RBAC:
+  kubectl get sa -n curvine -l app.kubernetes.io/instance=curvine-csi
+  kubectl get clusterrole,clusterrolebinding -l app.kubernetes.io/instance=curvine-csi
+
+Create a StorageClass after the runtime cluster is reachable.
+=== helm status / history ===
+6       	Thu Dec 17 14:07:53 2026	superseded	curvine-csi-0.2.0-alpha	0.2.0-alpha	Upgrade complete
+7       	Thu Dec 17 14:33:39 2026	superseded	curvine-csi-0.2.0-alpha	0.2.0-alpha	Upgrade complete
+8       	Thu Dec 17 14:49:33 2026	superseded	curvine-csi-0.2.0-alpha	0.2.0-alpha	Upgrade complete
+9       	Thu Dec 17 14:49:54 2026	superseded	curvine-csi-0.2.0-alpha	0.2.0-alpha	Upgrade complete
+10      	Thu Dec 17 14:54:23 2026	deployed  	curvine-csi-0.2.0-alpha	0.2.0-alpha	Upgrade complete
+=== resources ===
+NAME                                     READY   UP-TO-DATE   AVAILABLE   AGE     CONTAINERS                                  IMAGES                                                                                                                                                                    SELECTOR
+deployment.apps/curvine-csi-controller   1/1     1            1           4h34m   csi-plugin,csi-provisioner,liveness-probe   127.0.0.1:5000/curvine-test/runtime:c67bcba7-r13,127.0.0.1:5000/mirror/sig-storage/csi-provisioner:v5.0.1,127.0.0.1:5000/mirror/google_containers/livenessprobe:v2.11.0   app=curvine-csi-controller
+
+NAME                              DESIRED   CURRENT   READY   UP-TO-DATE   AVAILABLE   NODE SELECTOR   AGE     CONTAINERS                                        IMAGES                                                                                                                                                                                   SELECTOR
+daemonset.apps/curvine-csi-node   1         1         1       1            1           <none>          4h34m   csi-plugin,node-driver-registrar,liveness-probe   127.0.0.1:5000/curvine-test/runtime:c67bcba7-r13,127.0.0.1:5000/mirror/google_containers/csi-node-driver-registrar:v2.5.1,127.0.0.1:5000/mirror/google_containers/livenessprobe:v2.8.0   app=curvine-csi-node
+
+NAME                                          READY   STATUS    RESTARTS   AGE     IP            NODE                           NOMINATED NODE   READINESS GATES
+pod/curvine-csi-controller-69fb69f474-qsq6j   3/3     Running   0          2s      <pod-ip>   <node-name>   <none>           <none>
+pod/curvine-csi-node-f8wwr                    3/3     Running   0          4m52s   <pod-ip>   <node-name>   <none>           <none>
+=== provisioner args ===
+
+: 
+
+: 
+
+: 
+=== replicas/strategy/spread ===
+1 {"rollingUpdate":{"maxSurge":1,"maxUnavailable":0},"type":"RollingUpdate"}
+[{"labelSelector":{"matchLabels":{"app":"curvine-csi-controller"}},"maxSkew":1,"topologyKey":"kubernetes.io/hostname","whenUnsatisfiable":"ScheduleAnyway"}]
+=== controller logs tail ===
+I1217 06:54:24.741919       1 connection.go:270] "GRPC response" response="{\"capabilities\":[{\"Type\":{\"Service\":{\"type\":1}}}]}" err=null
+I1217 06:54:24.741938       1 connection.go:264] "GRPC call" method="/csi.v1.Controller/ControllerGetCapabilities" request="{}"
+I1217 06:54:24.742277       1 connection.go:270] "GRPC response" response="{\"capabilities\":[{\"Type\":{\"Rpc\":{\"type\":1}}}]}" err=null
+I1217 06:54:24.742324       1 csi-provisioner.go:302] CSI driver does not support PUBLISH_UNPUBLISH_VOLUME, not watching VolumeAttachments
+I1217 06:54:24.742710       1 controller.go:744] "Using saving PVs to API server in background"
+I1217 06:54:24.742996       1 reflector.go:296] Starting reflector *v1.PersistentVolumeClaim (15m0s) from k8s.io/client-go/informers/factory.go:160
+I1217 06:54:24.743011       1 reflector.go:332] Listing and watching *v1.PersistentVolumeClaim from k8s.io/client-go/informers/factory.go:160
+I1217 06:54:24.743117       1 reflector.go:296] Starting reflector *v1.StorageClass (1h0m0s) from k8s.io/client-go/informers/factory.go:160
+I1217 06:54:24.743126       1 reflector.go:332] Listing and watching *v1.StorageClass from k8s.io/client-go/informers/factory.go:160
+I1217 06:54:24.745697       1 reflector.go:359] Caches populated for *v1.PersistentVolumeClaim from k8s.io/client-go/informers/factory.go:160
+I1217 06:54:24.745967       1 reflector.go:359] Caches populated for *v1.StorageClass from k8s.io/client-go/informers/factory.go:160
+I1217 06:54:24.843559       1 controller.go:824] "Starting provisioner controller" component="curvine_curvine-csi-controller-69fb69f474-qsq6j_ab6a8bdd-faf0-45ce-b758-4cde62561e51"
+I1217 06:54:24.843587       1 volume_store.go:98] "Starting save volume queue"
+I1217 06:54:24.843724       1 reflector.go:296] Starting reflector *v1.PersistentVolume (15m0s) from sigs.k8s.io/sig-storage-lib-external-provisioner/v10/controller/controller.go:858
+I1217 06:54:24.843730       1 reflector.go:332] Listing and watching *v1.PersistentVolume from sigs.k8s.io/sig-storage-lib-external-provisioner/v10/controller/controller.go:858
+I1217 06:54:24.843749       1 reflector.go:296] Starting reflector *v1.StorageClass (15m0s) from sigs.k8s.io/sig-storage-lib-external-provisioner/v10/controller/controller.go:861
+I1217 06:54:24.843755       1 reflector.go:332] Listing and watching *v1.StorageClass from sigs.k8s.io/sig-storage-lib-external-provisioner/v10/controller/controller.go:861
+I1217 06:54:24.844717       1 reflector.go:359] Caches populated for *v1.StorageClass from sigs.k8s.io/sig-storage-lib-external-provisioner/v10/controller/controller.go:861
+I1217 06:54:24.844900       1 reflector.go:359] Caches populated for *v1.PersistentVolume from sigs.k8s.io/sig-storage-lib-external-provisioner/v10/controller/controller.go:858
+I1217 06:54:24.944772       1 controller.go:873] "Started provisioner controller" component="curvine_curvine-csi-controller-69fb69f474-qsq6j_ab6a8bdd-faf0-45ce-b758-4cde62561e51"

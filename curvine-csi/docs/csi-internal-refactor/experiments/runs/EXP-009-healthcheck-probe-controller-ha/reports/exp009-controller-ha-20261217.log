@@ -1,0 +1,311 @@
+[   0.00s] == baseline controller HA ==
+[   0.06s] $ kubectl -n curvine get pods -l app=curvine-csi-controller -o wide (rc=0)
+NAME                                      READY   STATUS    RESTARTS   AGE     IP            NODE                           NOMINATED NODE   READINESS GATES
+curvine-csi-controller-64c6f64694-9wtn9   3/3     Running   0          3m32s   <pod-ip>   <node-name>   <none>           <none>
+curvine-csi-controller-64c6f64694-mm5fs   3/3     Running   0          2m23s   <pod-ip>   <node-name>   <none>           <none>
+[   0.12s] $ kubectl -n curvine get pdb (rc=0)
+NAME                     MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+curvine-csi-controller   1               N/A               1                     3m33s
+[   0.18s] $ kubectl -n curvine get lease curvine -o json (rc=0)
+{
+    "apiVersion": "coordination.k8s.io/v1",
+    "kind": "Lease",
+    "metadata": {
+        "creationTimestamp": "2026-12-17T06:49:55Z",
+        "name": "curvine",
+        "namespace": "curvine",
+        "resourceVersion": "130899",
+        "uid": "262a14af-01a7-48af-b709-b3ada08df0e3"
+    },
+    "spec": {
+        "acquireTime": "2026-12-17T06:51:22.653517Z",
+        "holderIdentity": "1797490195995-8787-curvine",
+        "leaseDurationSeconds": 15,
+        "leaseTransitions": 1,
+        "renewTime": "2026-12-17T06:53:22.803067Z"
+    }
+}
+[   0.18s] baseline lease holder=1797490195995-8787-curvine renew=2026-12-17T06:53:22.803067Z
+[   0.25s] curvine-csi-controller-64c6f64694-9wtn9 containers=[('csi-plugin', True), ('csi-provisioner', True), ('liveness-probe', True)]
+[   0.31s] leader lines curvine-csi-controller-64c6f64694-9wtn9: I1217 06:50:35.504497       1 leaderelection.go:255] failed to acquire lease curvine/curvine
+I1217 06:50:43.544749       1 leaderelection.go:255] failed to acquire lease curvine/curvine
+I1217 06:50:53.438024       1 leaderelection.go:255] failed to acquire lease curvine/curvine
+I1217 06:50:58.541904       1 leaderelection.go:255] failed to acquire lease curvine/curvine
+I1217 06:51:05.267699       1 leaderelection.go:255] failed to acquire lease curvine/curvine
+I1217 06:51:16.186888       1 leaderelection.go:255] failed to acquire lease curvine/curvine
+I1217 06:51:22.664791       1 leaderelection.go:260] successfully acquired lease curvine/curvine
+I1217 06:51:22.664983       1 leader_election.go:184] "became leader, starting"
+[   0.31s] curvine-csi-controller-64c6f64694-mm5fs containers=[('csi-plugin', True), ('csi-provisioner', True), ('liveness-probe', True)]
+[   0.37s] leader lines curvine-csi-controller-64c6f64694-mm5fs: I1217 06:52:32.136935       1 leaderelection.go:255] failed to acquire lease curvine/curvine
+I1217 06:52:38.769969       1 leaderelection.go:255] failed to acquire lease curvine/curvine
+I1217 06:52:47.521929       1 leaderelection.go:255] failed to acquire lease curvine/curvine
+I1217 06:52:53.943692       1 leaderelection.go:255] failed to acquire lease curvine/curvine
+I1217 06:53:00.470985       1 leaderelection.go:255] failed to acquire lease curvine/curvine
+I1217 06:53:06.745329       1 leaderelection.go:255] failed to acquire lease curvine/curvine
+I1217 06:53:13.045916       1 leaderelection.go:255] failed to acquire lease curvine/curvine
+I1217 06:53:22.206000       1 leaderelection.go:255] failed to acquire lease curvine/curvine
+[   0.50s] leader0=curvine-csi-controller-64c6f64694-9wtn9
+[   0.50s] == create test ns/sc/pvc ==
+[   0.56s] $ kubectl create namespace exp009-ha --dry-run=client -o json (rc=0)
+{
+    "kind": "Namespace",
+    "apiVersion": "v1",
+    "metadata": {
+        "name": "exp009-ha"
+    },
+    "spec": {},
+    "status": {}
+}
+[   0.65s] namespace applied
+[   0.83s] curvine mkdir rc=0
+[   0.91s] storageclass applied
+[   7.46s] pvc-a Bound pv=pvc-807143a3-1b48-49d1-ab66-95b2bc70d8d3
+[   8.68s] writer-a Running
+[   8.76s] $ kubectl -n exp009-ha exec writer-a -- cat /data/data.txt (rc=0)
+before-failover
+[   8.76s] writer-a read rc=0 out=before-failover
+[   8.76s] == delete leader pod curvine-csi-controller-64c6f64694-9wtn9 ==
+[   8.83s] $ kubectl -n curvine delete pod curvine-csi-controller-64c6f64694-9wtn9 --grace-period=0 --force (rc=0)
+pod "curvine-csi-controller-64c6f64694-9wtn9" force deleted from curvine namespace
+Warning: Immediate deletion does not wait for confirmation that the running resource has been terminated. The resource may continue to run on the cluster indefinitely.
+[   8.97s] $ kubectl -n curvine get lease curvine -o json (rc=0)
+{
+    "apiVersion": "coordination.k8s.io/v1",
+    "kind": "Lease",
+    "metadata": {
+        "creationTimestamp": "2026-12-17T06:49:55Z",
+        "name": "curvine",
+        "namespace": "curvine",
+        "resourceVersion": "130921",
+        "uid": "262a14af-01a7-48af-b709-b3ada08df0e3"
+    },
+    "spec": {
+        "acquireTime": "2026-12-17T06:51:22.653517Z",
+        "holderIdentity": "1797490195995-8787-curvine",
+        "leaseDurationSeconds": 15,
+        "leaseTransitions": 1,
+        "renewTime": "2026-12-17T06:53:32.812970Z"
+    }
+}
+[  11.34s] $ kubectl -n curvine get lease curvine -o json (rc=0)
+{
+    "apiVersion": "coordination.k8s.io/v1",
+    "kind": "Lease",
+    "metadata": {
+        "creationTimestamp": "2026-12-17T06:49:55Z",
+        "name": "curvine",
+        "namespace": "curvine",
+        "resourceVersion": "130921",
+        "uid": "262a14af-01a7-48af-b709-b3ada08df0e3"
+    },
+    "spec": {
+        "acquireTime": "2026-12-17T06:51:22.653517Z",
+        "holderIdentity": "1797490195995-8787-curvine",
+        "leaseDurationSeconds": 15,
+        "leaseTransitions": 1,
+        "renewTime": "2026-12-17T06:53:32.812970Z"
+    }
+}
+[  13.66s] $ kubectl -n curvine get lease curvine -o json (rc=0)
+{
+    "apiVersion": "coordination.k8s.io/v1",
+    "kind": "Lease",
+    "metadata": {
+        "creationTimestamp": "2026-12-17T06:49:55Z",
+        "name": "curvine",
+        "namespace": "curvine",
+        "resourceVersion": "130921",
+        "uid": "262a14af-01a7-48af-b709-b3ada08df0e3"
+    },
+    "spec": {
+        "acquireTime": "2026-12-17T06:51:22.653517Z",
+        "holderIdentity": "1797490195995-8787-curvine",
+        "leaseDurationSeconds": 15,
+        "leaseTransitions": 1,
+        "renewTime": "2026-12-17T06:53:32.812970Z"
+    }
+}
+[  15.98s] $ kubectl -n curvine get lease curvine -o json (rc=0)
+{
+    "apiVersion": "coordination.k8s.io/v1",
+    "kind": "Lease",
+    "metadata": {
+        "creationTimestamp": "2026-12-17T06:49:55Z",
+        "name": "curvine",
+        "namespace": "curvine",
+        "resourceVersion": "130921",
+        "uid": "262a14af-01a7-48af-b709-b3ada08df0e3"
+    },
+    "spec": {
+        "acquireTime": "2026-12-17T06:51:22.653517Z",
+        "holderIdentity": "1797490195995-8787-curvine",
+        "leaseDurationSeconds": 15,
+        "leaseTransitions": 1,
+        "renewTime": "2026-12-17T06:53:32.812970Z"
+    }
+}
+[  18.30s] $ kubectl -n curvine get lease curvine -o json (rc=0)
+{
+    "apiVersion": "coordination.k8s.io/v1",
+    "kind": "Lease",
+    "metadata": {
+        "creationTimestamp": "2026-12-17T06:49:55Z",
+        "name": "curvine",
+        "namespace": "curvine",
+        "resourceVersion": "130921",
+        "uid": "262a14af-01a7-48af-b709-b3ada08df0e3"
+    },
+    "spec": {
+        "acquireTime": "2026-12-17T06:51:22.653517Z",
+        "holderIdentity": "1797490195995-8787-curvine",
+        "leaseDurationSeconds": 15,
+        "leaseTransitions": 1,
+        "renewTime": "2026-12-17T06:53:32.812970Z"
+    }
+}
+[  20.62s] $ kubectl -n curvine get lease curvine -o json (rc=0)
+{
+    "apiVersion": "coordination.k8s.io/v1",
+    "kind": "Lease",
+    "metadata": {
+        "creationTimestamp": "2026-12-17T06:49:55Z",
+        "name": "curvine",
+        "namespace": "curvine",
+        "resourceVersion": "130921",
+        "uid": "262a14af-01a7-48af-b709-b3ada08df0e3"
+    },
+    "spec": {
+        "acquireTime": "2026-12-17T06:51:22.653517Z",
+        "holderIdentity": "1797490195995-8787-curvine",
+        "leaseDurationSeconds": 15,
+        "leaseTransitions": 1,
+        "renewTime": "2026-12-17T06:53:32.812970Z"
+    }
+}
+[  22.95s] $ kubectl -n curvine get lease curvine -o json (rc=0)
+{
+    "apiVersion": "coordination.k8s.io/v1",
+    "kind": "Lease",
+    "metadata": {
+        "creationTimestamp": "2026-12-17T06:49:55Z",
+        "name": "curvine",
+        "namespace": "curvine",
+        "resourceVersion": "130921",
+        "uid": "262a14af-01a7-48af-b709-b3ada08df0e3"
+    },
+    "spec": {
+        "acquireTime": "2026-12-17T06:51:22.653517Z",
+        "holderIdentity": "1797490195995-8787-curvine",
+        "leaseDurationSeconds": 15,
+        "leaseTransitions": 1,
+        "renewTime": "2026-12-17T06:53:32.812970Z"
+    }
+}
+[  25.27s] $ kubectl -n curvine get lease curvine -o json (rc=0)
+{
+    "apiVersion": "coordination.k8s.io/v1",
+    "kind": "Lease",
+    "metadata": {
+        "creationTimestamp": "2026-12-17T06:49:55Z",
+        "name": "curvine",
+        "namespace": "curvine",
+        "resourceVersion": "130921",
+        "uid": "262a14af-01a7-48af-b709-b3ada08df0e3"
+    },
+    "spec": {
+        "acquireTime": "2026-12-17T06:51:22.653517Z",
+        "holderIdentity": "1797490195995-8787-curvine",
+        "leaseDurationSeconds": 15,
+        "leaseTransitions": 1,
+        "renewTime": "2026-12-17T06:53:32.812970Z"
+    }
+}
+[  27.59s] $ kubectl -n curvine get lease curvine -o json (rc=0)
+{
+    "apiVersion": "coordination.k8s.io/v1",
+    "kind": "Lease",
+    "metadata": {
+        "creationTimestamp": "2026-12-17T06:49:55Z",
+        "name": "curvine",
+        "namespace": "curvine",
+        "resourceVersion": "130921",
+        "uid": "262a14af-01a7-48af-b709-b3ada08df0e3"
+    },
+    "spec": {
+        "acquireTime": "2026-12-17T06:51:22.653517Z",
+        "holderIdentity": "1797490195995-8787-curvine",
+        "leaseDurationSeconds": 15,
+        "leaseTransitions": 1,
+        "renewTime": "2026-12-17T06:53:32.812970Z"
+    }
+}
+[  29.91s] $ kubectl -n curvine get lease curvine -o json (rc=0)
+{
+    "apiVersion": "coordination.k8s.io/v1",
+    "kind": "Lease",
+    "metadata": {
+        "creationTimestamp": "2026-12-17T06:49:55Z",
+        "name": "curvine",
+        "namespace": "curvine",
+        "resourceVersion": "130980",
+        "uid": "262a14af-01a7-48af-b709-b3ada08df0e3"
+    },
+    "spec": {
+        "acquireTime": "2026-12-17T06:53:56.011393Z",
+        "holderIdentity": "1797490416572-9108-curvine",
+        "leaseDurationSeconds": 15,
+        "leaseTransitions": 2,
+        "renewTime": "2026-12-17T06:53:56.022828Z"
+    }
+}
+[  30.10s] failover done in 21.35s new_leader=curvine-csi-controller-64c6f64694-qbs2l holder=1797490416572-9108-curvine ready_pods=['curvine-csi-controller-64c6f64694-mm5fs', 'curvine-csi-controller-64c6f64694-qbs2l']
+[  32.17s] $ kubectl -n curvine get pods -l app=curvine-csi-controller -o wide (rc=0)
+NAME                                      READY   STATUS    RESTARTS   AGE     IP            NODE                           NOMINATED NODE   READINESS GATES
+curvine-csi-controller-64c6f64694-mm5fs   3/3     Running   0          2m55s   <pod-ip>   <node-name>   <none>           <none>
+curvine-csi-controller-64c6f64694-qbs2l   3/3     Running   0          23s     <pod-ip>   <node-name>   <none>           <none>
+[  32.24s] new leader lines:
+I1217 06:53:36.575676       1 leaderelection.go:255] failed to acquire lease curvine/curvine
+I1217 06:53:46.510787       1 leaderelection.go:255] failed to acquire lease curvine/curvine
+I1217 06:53:56.022751       1 leaderelection.go:260] successfully acquired lease curvine/curvine
+I1217 06:53:56.024634       1 leader_election.go:184] "became leader, starting"
+[  32.37s] follower curvine-csi-controller-64c6f64694-mm5fs lines:
+I1217 06:53:00.470985       1 leaderelection.go:255] failed to acquire lease curvine/curvine
+I1217 06:53:06.745329       1 leaderelection.go:255] failed to acquire lease curvine/curvine
+I1217 06:53:13.045916       1 leaderelection.go:255] failed to acquire lease curvine/curvine
+I1217 06:53:22.206000       1 leaderelection.go:255] failed to acquire lease curvine/curvine
+I1217 06:53:31.462535       1 leaderelection.go:255] failed to acquire lease curvine/curvine
+I1217 06:53:39.365931       1 leaderelection.go:255] failed to acquire lease curvine/curvine
+I1217 06:53:49.879732       1 leaderelection.go:255] failed to acquire lease curvine/curvine
+I1217 06:53:58.488750       1 leaderelection.go:255] failed to acquire lease curvine/curvine
+[  32.37s] == post-failover create/delete and data path ==
+[  38.92s] pvc-b Bound pv=pvc-62246072-e0de-486a-b7dc-103ac6d07049
+[  40.37s] $ kubectl -n exp009-ha exec writer-b -- cat /data/data.txt (rc=0)
+after-failover
+[  40.37s] writer-b read rc=0 out=after-failover
+[  42.66s] reader-a logs: before-failover
+[  42.86s] $ kubectl -n exp009-ha delete pvc pvc-a --wait=false (rc=0)
+persistentvolumeclaim "pvc-a" deleted from exp009-ha namespace
+[  42.92s] $ kubectl -n exp009-ha delete pvc pvc-b --wait=false (rc=0)
+persistentvolumeclaim "pvc-b" deleted from exp009-ha namespace
+[  42.98s] $ kubectl get pv pvc-807143a3-1b48-49d1-ab66-95b2bc70d8d3 pvc-62246072-e0de-486a-b7dc-103ac6d07049 -o name (rc=0)
+persistentvolume/pvc-807143a3-1b48-49d1-ab66-95b2bc70d8d3
+persistentvolume/pvc-62246072-e0de-486a-b7dc-103ac6d07049
+[  45.05s] $ kubectl get pv pvc-807143a3-1b48-49d1-ab66-95b2bc70d8d3 pvc-62246072-e0de-486a-b7dc-103ac6d07049 -o name (rc=0)
+persistentvolume/pvc-807143a3-1b48-49d1-ab66-95b2bc70d8d3
+persistentvolume/pvc-62246072-e0de-486a-b7dc-103ac6d07049
+[  47.12s] $ kubectl get pv pvc-807143a3-1b48-49d1-ab66-95b2bc70d8d3 pvc-62246072-e0de-486a-b7dc-103ac6d07049 -o name (rc=0)
+persistentvolume/pvc-807143a3-1b48-49d1-ab66-95b2bc70d8d3
+persistentvolume/pvc-62246072-e0de-486a-b7dc-103ac6d07049
+[  49.19s] $ kubectl get pv pvc-807143a3-1b48-49d1-ab66-95b2bc70d8d3 pvc-62246072-e0de-486a-b7dc-103ac6d07049 -o name (rc=0)
+persistentvolume/pvc-807143a3-1b48-49d1-ab66-95b2bc70d8d3
+persistentvolume/pvc-62246072-e0de-486a-b7dc-103ac6d07049
+[  51.25s] $ kubectl get pv pvc-807143a3-1b48-49d1-ab66-95b2bc70d8d3 pvc-62246072-e0de-486a-b7dc-103ac6d07049 -o name (rc=1)
+Error from server (NotFound): persistentvolumes "pvc-807143a3-1b48-49d1-ab66-95b2bc70d8d3" not found
+Error from server (NotFound): persistentvolumes "pvc-62246072-e0de-486a-b7dc-103ac6d07049" not found
+[  51.25s] remaining PV check rc=1 out=''
+HA_RESULT PASS
+[  51.32s] $ kubectl delete namespace exp009-ha --ignore-not-found=true --wait=false (rc=0)
+namespace "exp009-ha" deleted
+[  52.38s] $ kubectl delete storageclass exp009-ha-sc --ignore-not-found=true (rc=0)
+storageclass.storage.k8s.io "exp009-ha-sc" deleted
+[  52.55s] cleanup requested

@@ -1,0 +1,24 @@
+=== timestamp ===
+2026-12-17T15:35:50+0800
+=== secret ===
+{"mounts":[]}
+=== pvc/pv ===
+none
+none
+=== pods ===
+NAME                                      READY            STATUS
+curvine-csi-controller-7f478c7744-9cv2f   true,true,true   Running
+curvine-csi-node-bfql2                    true,true,true   Running
+=== node fuse procs ===
+root          65       1  0 07:16 ?        00:00:00 [curvine-fuse] <defunct>
+root         121       1  0 07:16 ?        00:00:00 [curvine-fuse] <defunct>
+=== state_files ===
+none
+=== host curvine mounts ===
+0
+=== leftover test namespaces ===
+none
+=== notes ===
+2 个 [curvine-fuse] <defunct>（PID 65/121，State Z，PPid 1）为 L2-13 孤儿注入已知副产物（与 EXP-004/EXP-006 记录同类），无活跃 FUSE 进程、无宿主机 fuse.curvinefs 挂载、无 state 文件、无测试 PV/PVC/命名空间。
+=== conclusion ===
+PASS：Secret mounts.json 为空，活跃 FUSE/mount/state/test 资源均为零；仅保留既有僵尸条目。

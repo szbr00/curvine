@@ -157,19 +157,26 @@ external-provisioner v1.6.0 与 v5.0.1 均使用 `connection.OnConnectionLoss(co
 - 结果：Go 全量 `8.727s`、定向 race `1.780s`、harness 66 项单测通过；L3-13 D2 语义 20/20、L3-15 8/8（D2 日志检查从 OBSERVE 提升为硬断言）、L3 全量（L3-01/02/06/13/14/15 PASS，L3-03 standalone SKIP）、E4-07 后端中断 + D2 组合（old 2802→new 2871、0.105s、无 Pod 重建/restage）通过；全量 L0/L1/L2/E4 回归与基线一致（L0-12 已知 P2-1、L1/L2 预期 SKIP、E4-00～E4-08 全 PASS，回归后无活跃 CSI 残留）。
 - 决策：保留 D2 作为 embedded 模式 CSI 编排热重启入口；不迁移 standalone 热重启、不引入 Secret schema 变更/异步投影/本地 journal/GC 条件放宽；后续更底层 Curvine 重启/EIO 场景另行评审。
 
-## Phase 6：评审与收尾（P2-1 / EXP-007、P2-4 / EXP-008，已完成）
+## Phase 6：评审与收尾（P2-1 / EXP-007、P2-4 / EXP-008、残余项 / EXP-009，已完成）
 
 - 记录见 [EXP-007-remove-unimplemented-volume-expansion-capability](./experiments/runs/EXP-007-remove-unimplemented-volume-expansion-capability/README.md)；镜像 `127.0.0.1:5000/curvine-test/runtime:c67bcba7-r11`，代码 `08b07d9`，tag `exp-csi-refactor-p2-1`（本地，未推送）。
 - 范围：不实现 volume expansion；`GetPluginCapabilities` 移除未实现的 `VolumeExpansion_OFFLINE` 声明，仅保留 `CONTROLLER_SERVICE`；`ControllerGetCapabilities`/`NodeGetCapabilities` 不变，`ControllerExpandVolume`/`NodeExpandVolume` 保持 `Unimplemented`（无 `csi-resizer`、StorageClass `allowVolumeExpansion: false`）。更新 `embedded_contract_test.go`（TDD）与工作区 `env/scripts/run_l0.py` 的 L0-12 断言；未改 Secret schema、挂载布局、其他 RPC 语义、D2/Reconciler/HealthChecker/P2-4/controller HA。
 - 结果：Go 全量 `8.828s`、定向 race `1.070s`、harness 66 项通过；r11 镜像 digest `sha256:e235f1397920...`，Helm release revision 6 部署 controller/node 3/3 Running；L0-12 7/7 PASS（由已知缺陷基线提升为硬断言）、L0 全量 12/12 PASS，回归后无活跃 CSI 残留。本轮仅定向复跑 Go/harness/L0，未重复运行 L1/L2/L3/E4。
-- 决策：保留 P2-1 修复；P2-4 见下方 EXP-008；其余 Phase 6 项（HealthChecker 30s 周期/probe 超时 goroutine 残留、controller HA）继续评审，尚未处理。
+- 决策：保留 P2-1 修复；P2-4 见下方 EXP-008；其余 Phase 6 项（HealthChecker 30s 周期/probe 超时 goroutine 残留、controller HA）当时继续评审，已由下方 EXP-009 处理并闭合。
 
 ### EXP-008：D1 热重启接管/失败回退结构化日志（P2-4，2026-12-17）
 
 - 记录见 [EXP-008-d1-hot-restart-observability](./experiments/runs/EXP-008-d1-hot-restart-observability/README.md)；镜像 `127.0.0.1:5000/curvine-test/runtime:c67bcba7-r12`，代码 `869ee11`，tag `exp-csi-refactor-p2-4`（本地，未推送）。
 - 范围：新增 `pkg/csi/fuse_hot_restart_log.go` 与 `phase6_d1_observability_test.go`；`handleProcessExit`、`MountReady`、`StartFuseProcess` 复用路径在接管/回退时输出结构化 klog `HotRestart: requestID=... trigger=D1 mountKey=... mntPath=... clusterID=... volumes=... oldPID=... newPID=... elapsed=... action=... result=... sig=SIGUSR1`（失败附 `error`）；同一 requestID 关联接管成功、状态同步失败、无后继回退、状态清理失败；采用结构化 klog 事件，不新增 Kubernetes EventRecorder 依赖；D2 日志与行为不变；工作区 `run_common.py`/`run_l3.py` 将 L3-15 D1 日志与 Secret PID 校准从 OBSERVE 提升为硬断言，harness 单测增至 67 项。
 - 结果：Go 全量 `8.645s`、定向 race `1.126s`、harness 67 项通过；r12 镜像 digest 前缀 `sha256:db9d6c9d6b5b...`，Helm release revision 7 部署 controller/node 3/3 Running；L3-15 D1 8/8 PASS（oldPID 24→newPID 88、requestID `req-c0f2b653`、Secret `fuse-pid` 校准 88）、L3 全量默认 D2 回归 PASS（L3-01/02/06/13/14/15 PASS、L3-03 SKIP），回归后无活跃残留。本轮仅定向复跑 Go/harness/L3，未重复运行 L0/L1/L2/E4。
-- 决策：保留 P2-4 修复；Phase 6 剩余项（HealthChecker 30s 周期/probe 超时 goroutine 残留、controller HA）继续评审，尚未处理。
+- 决策：保留 P2-4 修复；Phase 6 剩余项（HealthChecker 30s 周期/probe 超时 goroutine 残留、controller HA）当时继续评审，已由下方 EXP-009 处理并闭合。
+
+### EXP-009：Phase 6 残余项硬化与 controller HA 能力面（2026-12-17）
+
+- 记录见 [EXP-009-healthcheck-probe-controller-ha](./experiments/runs/EXP-009-healthcheck-probe-controller-ha/README.md)；镜像 `127.0.0.1:5000/curvine-test/runtime:c67bcba7-r13`，代码 `ca38b3f`，tag `exp-csi-refactor-exp009`（本地，未推送）。
+- 范围：`HEALTH_CHECK_INTERVAL` 可配置（默认 30s、最小 1s、非法回退默认）；HealthChecker 对活进程调用 `mountReadyForReuse`，仅 mount table 确认未挂载或 probe 返回明确连接死亡错误（`ENOTCONN`/`ENOENT`/`EBADF`）时在 per-mount lifecycle 锁内 `recoverUnusableMount`（停止 daemon、移出进程 map、持久化 PID 清 0、保留卷引用），`EIO`/probe 超时/mountinfo 读取失败仅 warning 不误杀；`probeFuseMountRoot` 改为 per-mount bounded singleflight（每 mntPath 最多 1 个悬挂 `os.Stat` goroutine，共享 in-flight 结果，完成后清表项）；静态 `deploy/` 与 Helm chart 补 `coordination.k8s.io/leases` RBAC；Helm chart 增加 `controller.leaderElection` 可选启用（`--leader-election=true`、`--leader-election-namespace=$(NAMESPACE)`、`NAMESPACE` env）、`replicas>1` 时 PDB（`minAvailable=1`）、默认 topologySpreadConstraints（hostname/`ScheduleAnyway`）、RollingUpdate `maxUnavailable=0/maxSurge=1` 与 `node.healthCheckInterval` 条件 env；默认 Helm values 保持 `replicas=1`、`leaderElection=false`；未改 Secret schema、挂载布局、CSI gRPC 语义、D2/D1 热重启、Reconciler 清理条件。
+- 结果：Go 全量 `8.871s`、定向 race `1.232s`、harness 67 项通过（provisioner 参数与 leases RBAC 断言）；r13 镜像 digest 前缀 `sha256:36564793748e...`，Helm 默认部署 revision 10 deployed（controller/node 3/3 Running）；revision 9 以 2 副本 + leaderElection 验证：PDB MIN AVAILABLE 1 / ALLOWED DISRUPTIONS 1、lease `curvine/curvine` 持有与 follower `lock is held`；强删 leader pod 后 **21.35s** 新 leader 接管（leaseTransitions 1→2），切换后 PVC 创建/删除、新卷读写与存量卷数据读取均正常；恢复默认单副本后全量回归 L0/L1/L2/L3/E4 与残留核对通过（详见实验记录）。单节点环境未验证跨节点反亲和/节点故障切换/多节点滚动更新窗。
+- 决策：保留；Phase 6 评审项清零；默认部署维持单副本单控制器口径，HA 以 values 覆盖启用；跨节点 HA 门禁与 `DeleteVolume` 全量 List PV 优化留待后续。
 
 ## 每次实验的统一执行流程
 
