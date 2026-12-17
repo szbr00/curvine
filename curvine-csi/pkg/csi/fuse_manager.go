@@ -68,6 +68,7 @@ type FuseManager struct {
 	spawnFuseFn            func(context.Context, fuseSpawnRequest) (*FuseProcess, error)
 	exitReconcileTimeout   time.Duration
 	hotRestartPollInterval time.Duration
+	hotRestartEventFn      func(fuseHotRestartEvent)
 
 	// Launch readiness polling seams.
 	verifyMountPointFn       func(mntPath string) error
@@ -137,6 +138,8 @@ func (fm *FuseManager) StartFuseProcess(ctx context.Context, mntPath, clusterID,
 		return lockErr
 	}
 	defer unlockKey()
+	start := time.Now()
+	oldPID := fm.currentFusePID(key, mntPath, clusterID)
 
 	proc, live := fm.reconcile(key, mntPath, clusterID, nil)
 	if live {
@@ -146,7 +149,22 @@ func (fm *FuseManager) StartFuseProcess(ctx context.Context, mntPath, clusterID,
 		}
 		if healthy {
 			klog.Infof("FUSE mount %s is already live (PID: %d), reusing", mntPath, proc.PID)
-			return fm.syncMountState(proc, masterAddrs, fsPath)
+			syncErr := fm.syncMountState(proc, masterAddrs, fsPath)
+			if oldPID > 0 && oldPID != proc.PID {
+				fm.emitD1HotRestartEvent(fuseHotRestartEvent{
+					RequestID: generateRequestID(),
+					Trigger:   "D1",
+					MntPath:   mntPath,
+					ClusterID: clusterID,
+					OldPID:    oldPID,
+					NewPID:    proc.PID,
+					Elapsed:   time.Since(start),
+					Action:    "adopt_successor",
+					Result:    hotRestartResult(syncErr),
+					Err:       syncErr,
+				})
+			}
+			return syncErr
 		}
 		klog.Warningf("FUSE process %s (PID: %d) is alive but mount %s is not usable, restaging", key, proc.PID, mntPath)
 		fm.killProcess(proc)
@@ -397,6 +415,8 @@ func (fm *FuseManager) MountReady(mntPath, clusterID string) (bool, error) {
 		return false, lockErr
 	}
 	defer unlockKey()
+	start := time.Now()
+	oldPID := fm.currentFusePID(key, mntPath, clusterID)
 
 	proc, live := fm.reconcile(key, mntPath, clusterID, nil)
 	if !live {
@@ -413,8 +433,23 @@ func (fm *FuseManager) MountReady(mntPath, clusterID string) (bool, error) {
 			return false, nil
 		}
 		if existing.FusePID != proc.PID {
-			if err := fm.mountState.UpdateFusePID(mntPath, clusterID, proc.PID); err != nil {
-				return false, err
+			syncErr := fm.mountState.UpdateFusePID(mntPath, clusterID, proc.PID)
+			if oldPID > 0 && oldPID != proc.PID {
+				fm.emitD1HotRestartEvent(fuseHotRestartEvent{
+					RequestID: generateRequestID(),
+					Trigger:   "D1",
+					MntPath:   mntPath,
+					ClusterID: clusterID,
+					OldPID:    oldPID,
+					NewPID:    proc.PID,
+					Elapsed:   time.Since(start),
+					Action:    "adopt_successor",
+					Result:    hotRestartResult(syncErr),
+					Err:       syncErr,
+				})
+			}
+			if syncErr != nil {
+				return false, syncErr
 			}
 		}
 	}
@@ -874,6 +909,7 @@ func (fm *FuseManager) handleProcessExit(key string, proc *FuseProcess) {
 	if proc == nil {
 		return
 	}
+	start := time.Now()
 	unlockKey, lockErr := fm.lifecycle.acquire(context.Background(), getMountLifecycleKey(proc.MntPath))
 	if lockErr != nil {
 		return
@@ -892,6 +928,7 @@ func (fm *FuseManager) handleProcessExit(key string, proc *FuseProcess) {
 	}
 	current.exiting = true
 	fm.mutex.Unlock()
+	requestID := generateRequestID()
 
 	if proc.adopted {
 		reapAdoptedProcess(proc)
@@ -907,9 +944,25 @@ func (fm *FuseManager) handleProcessExit(key string, proc *FuseProcess) {
 		}
 		adopted, live := fm.reconcile(key, proc.MntPath, proc.ClusterID, proc)
 		if live {
-			klog.Infof("Adopted FUSE successor for %s: PID %d -> %d", key, proc.PID, adopted.PID)
+			ev := fuseHotRestartEvent{
+				RequestID: requestID,
+				Trigger:   "D1",
+				MountKey:  mountKeyFromMntPath(proc.MntPath),
+				MntPath:   proc.MntPath,
+				ClusterID: adopted.ClusterID,
+				Volumes:   fm.mountVolumeIDs(proc.MntPath, adopted.ClusterID),
+				OldPID:    proc.PID,
+				NewPID:    adopted.PID,
+				Elapsed:   time.Since(start),
+				Action:    "adopt_successor",
+			}
 			if err := fm.updateStatePID(proc.MntPath, adopted.ClusterID, adopted.PID); err != nil {
-				klog.Warningf("Failed to persist adopted FUSE PID for %s: %v", proc.MntPath, err)
+				ev.Result = "failed"
+				ev.Err = err
+				fm.emitD1HotRestartEvent(ev)
+			} else {
+				ev.Result = "completed"
+				fm.emitD1HotRestartEvent(ev)
 			}
 			go fm.watchAdoptedProcess(key, adopted)
 			return
@@ -927,9 +980,24 @@ func (fm *FuseManager) handleProcessExit(key string, proc *FuseProcess) {
 	}
 	fm.mutex.Unlock()
 
-	klog.Warningf("FUSE process %s (PID: %d) exited without a successor, clearing FUSE PID", key, proc.PID)
+	fallback := fuseHotRestartEvent{
+		RequestID: requestID,
+		Trigger:   "D1",
+		MountKey:  mountKeyFromMntPath(proc.MntPath),
+		MntPath:   proc.MntPath,
+		ClusterID: proc.ClusterID,
+		Volumes:   fm.mountVolumeIDs(proc.MntPath, proc.ClusterID),
+		OldPID:    proc.PID,
+		Elapsed:   time.Since(start),
+		Action:    "clear_fuse_pid",
+		Result:    "no_successor",
+	}
+	fm.emitD1HotRestartEvent(fallback)
 	if err := fm.updateStatePID(proc.MntPath, proc.ClusterID, 0); err != nil {
-		klog.Warningf("Failed to clear FUSE PID for %s: %v", proc.MntPath, err)
+		fallback.Result = "failed"
+		fallback.Err = err
+		fallback.Elapsed = time.Since(start)
+		fm.emitD1HotRestartEvent(fallback)
 	}
 }
 
