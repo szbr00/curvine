@@ -21,6 +21,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -29,9 +30,49 @@ import (
 )
 
 const (
+	// EnvReconcileInterval overrides the reconciler pass interval. Values below
+	// minReconcileInterval are rejected so a typo cannot spin the loop.
+	EnvReconcileInterval = "RECONCILE_INTERVAL"
+	// EnvReconcileGraceRuns overrides how many consecutive stable passes a
+	// cleanup candidate must be observed before cleanup.
+	EnvReconcileGraceRuns = "RECONCILE_GRACE_RUNS"
+
 	defaultReconcileInterval  = 30 * time.Second
 	defaultReconcileGraceRuns = 2
+	minReconcileInterval      = time.Second
 )
+
+// ResolveReconcileInterval returns the configured reconciler interval.
+// Invalid values fall back to the conservative default.
+func ResolveReconcileInterval() time.Duration {
+	raw := strings.TrimSpace(os.Getenv(EnvReconcileInterval))
+	if raw == "" {
+		return defaultReconcileInterval
+	}
+	interval, err := time.ParseDuration(raw)
+	if err != nil || interval < minReconcileInterval {
+		klog.Errorf("%s must be a duration >= %s, got %q: using %s",
+			EnvReconcileInterval, minReconcileInterval, raw, defaultReconcileInterval)
+		return defaultReconcileInterval
+	}
+	return interval
+}
+
+// ResolveReconcileGraceRuns returns the configured stability window in passes.
+// Invalid values fall back to the conservative default.
+func ResolveReconcileGraceRuns() int {
+	raw := strings.TrimSpace(os.Getenv(EnvReconcileGraceRuns))
+	if raw == "" {
+		return defaultReconcileGraceRuns
+	}
+	runs, err := strconv.Atoi(raw)
+	if err != nil || runs < 1 {
+		klog.Errorf("%s must be an integer >= 1, got %q: using %d",
+			EnvReconcileGraceRuns, raw, defaultReconcileGraceRuns)
+		return defaultReconcileGraceRuns
+	}
+	return runs
+}
 
 type reconcileEvent struct {
 	RequestID string
@@ -83,8 +124,8 @@ func newMountReconciler(mountState *MountState, fuseManager *FuseManager, lifecy
 		fuseManager:   fuseManager,
 		lifecycle:     lifecycle,
 		observed:      make(map[string]reconcileObservation),
-		interval:      defaultReconcileInterval,
-		graceRuns:     defaultReconcileGraceRuns,
+		interval:      ResolveReconcileInterval(),
+		graceRuns:     ResolveReconcileGraceRuns(),
 		listFuseProcs: listAllFuseProcesses,
 		readMountInfo: func() ([]byte, error) { return os.ReadFile("/proc/self/mountinfo") },
 		stagingBase:   ResolveFuseStagingBaseDir,

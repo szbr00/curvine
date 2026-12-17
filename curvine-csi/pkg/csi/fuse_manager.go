@@ -32,8 +32,10 @@ import (
 )
 
 const (
-	defaultExitReconcileTimeout = 2 * time.Second
-	fuseProbeTimeout            = 2 * time.Second
+	defaultExitReconcileTimeout  = 2 * time.Second
+	fuseProbeTimeout             = 2 * time.Second
+	fuseLaunchVerifyTimeout      = 5 * time.Second
+	fuseLaunchVerifyPollInterval = 50 * time.Millisecond
 )
 
 var errFuseProbeTimeout = errors.New("FUSE mount root probe timed out")
@@ -63,6 +65,11 @@ type FuseManager struct {
 	killPIDFn            func(pid int) error
 	spawnFuseFn          func(context.Context, fuseSpawnRequest) (*FuseProcess, error)
 	exitReconcileTimeout time.Duration
+
+	// Launch readiness polling seams.
+	verifyMountPointFn       func(mntPath string) error
+	launchVerifyTimeout      time.Duration
+	launchVerifyPollInterval time.Duration
 }
 
 type fuseProcInfo struct {
@@ -238,28 +245,18 @@ func (fm *FuseManager) launchFuseProcess(ctx context.Context, req fuseSpawnReque
 		return nil, fmt.Errorf("failed to start FUSE process: %v", err)
 	}
 
-	// Wait a bit to check if process started successfully
-	time.Sleep(500 * time.Millisecond)
 	if cmd.Process == nil {
 		return nil, fmt.Errorf("FUSE process failed to start")
 	}
 
-	// Verify mount point is accessible (with timeout to avoid blocking)
-	// Note: FUSE mount points may take a moment to become fully accessible
+	// FUSE mount points may take a moment to become accessible. Poll for
+	// readiness with a bounded total timeout instead of sleeping a fixed time.
 	klog.Infof("Verifying mount point %s for FUSE process (PID: %d)", req.MntPath, cmd.Process.Pid)
-	verifyCtx, verifyCancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer verifyCancel()
-
-	verifyDone := make(chan error, 1)
-	go func() {
-		verifyDone <- fm.verifyMountPoint(req.MntPath)
-	}()
-
-	select {
-	case err := <-verifyDone:
-		if err != nil {
+	ready, verifyErr := fm.waitForLaunchMountReady(req.MntPath)
+	if !ready {
+		if verifyErr != nil {
 			// Kill the process if mount failed
-			klog.Errorf("Mount point verification failed for %s: %v", req.MntPath, err)
+			klog.Errorf("Mount point verification failed for %s: %v", req.MntPath, verifyErr)
 			cmd.Process.Kill()
 			cmd.Process.Wait()
 			// Do not leave a half-initialized directory behind: the next retry
@@ -267,12 +264,12 @@ func (fm *FuseManager) launchFuseProcess(ctx context.Context, req fuseSpawnReque
 			if cleanupErr := fm.cleanupMountPoint(req.MntPath); cleanupErr != nil {
 				klog.Warningf("Failed to clean up mount point %s after verification failure: %v", req.MntPath, cleanupErr)
 			}
-			return nil, fmt.Errorf("failed to verify mount point: %v", err)
+			return nil, fmt.Errorf("failed to verify mount point: %v", verifyErr)
 		}
-		klog.Infof("Mount point %s verified successfully", req.MntPath)
-	case <-verifyCtx.Done():
-		// Timeout - assume mount is OK if process is running
+		// Timeout without a probe result - assume mount is OK if process is running
 		klog.Warningf("Mount point verification timeout for %s, but FUSE process is running (PID: %d)", req.MntPath, cmd.Process.Pid)
+	} else {
+		klog.Infof("Mount point %s verified successfully", req.MntPath)
 	}
 
 	startTime, _ := procStartTime(cmd.Process.Pid)
@@ -286,6 +283,63 @@ func (fm *FuseManager) launchFuseProcess(ctx context.Context, req fuseSpawnReque
 		Cmd:         cmd,
 		StartedAt:   time.Now(),
 	}, nil
+}
+
+func (fm *FuseManager) waitForLaunchMountReady(mntPath string) (bool, error) {
+	verify := fm.verifyMountPointFn
+	if verify == nil {
+		verify = fm.verifyMountPoint
+	}
+	timeout := fm.launchVerifyTimeout
+	if timeout <= 0 {
+		timeout = fuseLaunchVerifyTimeout
+	}
+	interval := fm.launchVerifyPollInterval
+	if interval <= 0 {
+		interval = fuseLaunchVerifyPollInterval
+	}
+	return waitForMountReady(mntPath, verify, timeout, interval)
+}
+
+func waitForMountReady(mntPath string, verify func(string) error, timeout, interval time.Duration) (bool, error) {
+	if timeout <= 0 {
+		timeout = fuseLaunchVerifyTimeout
+	}
+	if interval <= 0 {
+		interval = fuseLaunchVerifyPollInterval
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+
+	var lastErr error
+	for {
+		result := make(chan error, 1)
+		go func() {
+			result <- verify(mntPath)
+		}()
+		select {
+		case err := <-result:
+			if err == nil {
+				return true, nil
+			}
+			lastErr = err
+		case <-ctx.Done():
+			return false, lastErr
+		}
+
+		timer := time.NewTimer(interval)
+		select {
+		case <-ctx.Done():
+			if !timer.Stop() {
+				select {
+				case <-timer.C:
+				default:
+				}
+			}
+			return false, lastErr
+		case <-timer.C:
+		}
+	}
 }
 
 // syncMountState records the effective FUSE runtime in the persisted state.
