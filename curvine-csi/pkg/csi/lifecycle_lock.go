@@ -22,9 +22,53 @@ type keyedLifecycleLocks struct {
 	keyFor func(string) string
 }
 
+const mountLifecycleKeyPrefix = "mount:"
+
+func getMountLifecycleKey(mntPath string) string {
+	return mountLifecycleKeyPrefix + mntPath
+}
+
 type lifecycleLock struct {
 	gate  chan struct{}
 	users int
+}
+
+// tryAcquire takes the lifecycle lock only if it is free. Reconciler cleanup
+// uses it so it never waits behind an active mount operation or blocks it.
+func (l *keyedLifecycleLocks) tryAcquire(ctx context.Context, key string) (func(), bool) {
+	if l.keyFor != nil {
+		key = l.keyFor(key)
+	}
+	if ctx.Err() != nil {
+		return nil, false
+	}
+	l.mu.Lock()
+	if l.entries == nil {
+		l.entries = make(map[string]*lifecycleLock)
+	}
+	entry := l.entries[key]
+	if entry == nil {
+		entry = &lifecycleLock{gate: make(chan struct{}, 1)}
+		l.entries[key] = entry
+	}
+	select {
+	case entry.gate <- struct{}{}:
+		entry.users++
+		l.mu.Unlock()
+		unlock := func() {
+			<-entry.gate
+			l.mu.Lock()
+			entry.users--
+			if entry.users == 0 {
+				delete(l.entries, key)
+			}
+			l.mu.Unlock()
+		}
+		return unlock, true
+	default:
+		l.mu.Unlock()
+		return nil, false
+	}
 }
 
 func (l *keyedLifecycleLocks) acquire(ctx context.Context, key string) (func(), error) {

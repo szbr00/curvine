@@ -17,10 +17,13 @@ package csi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"path/filepath"
 	"sync"
 	"time"
 
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/klog"
 )
 
@@ -55,19 +58,28 @@ type MountState struct {
 	ctx       context.Context
 }
 
-// NewMountState creates a new MountState manager
+var errMountSecretSnapshotUnavailable = errors.New("mount state Secret snapshot unavailable")
+
+// NewMountState creates a new MountState manager. A missing Secret or missing
+// mounts key means this node has no recorded state yet; any other read error or
+// an invalid snapshot fails closed instead of silently starting empty.
 func NewMountState(client *K8sClient) (*MountState, error) {
+	ctx := context.Background()
+	mounts, _, err := loadMountStateFromSecret(ctx, client)
+	if err != nil {
+		return nil, fmt.Errorf("failed to load mount state from Secret: %w", err)
+	}
 	ms := &MountState{
 		client: client,
-		mounts: make(map[string]*MountInfo),
-		ctx:    context.Background(),
+		mounts: make(map[string]*MountInfo, len(mounts)),
+		ctx:    ctx,
 	}
-
-	// Load existing state from Secret
-	if err := ms.loadFromSecret(); err != nil {
-		klog.Warningf("Failed to load mount state from Secret: %v, starting with empty state", err)
+	for _, mount := range mounts {
+		ms.mounts[getMountKey(mount.MntPath, mount.ClusterID)] = copyMountInfo(mount)
 	}
-
+	if len(ms.mounts) > 0 {
+		klog.Infof("Loaded %d mount(s) from Secret", len(ms.mounts))
+	}
 	return ms, nil
 }
 
@@ -76,37 +88,86 @@ func getMountKey(mntPath, clusterID string) string {
 	return fmt.Sprintf("%s@%s", mntPath, clusterID)
 }
 
-// loadFromSecret loads mount state from Kubernetes Secret
-func (ms *MountState) loadFromSecret() error {
-	ms.mutex.Lock()
-	defer ms.mutex.Unlock()
-
-	data, err := ms.client.GetSecretData(ms.ctx, SecretDataKeyMounts)
+func loadMountStateFromSecret(ctx context.Context, client *K8sClient) ([]*MountInfo, bool, error) {
+	secret, err := client.GetSecret(ctx)
 	if err != nil {
-		return err
+		if apierrors.IsNotFound(err) {
+			return nil, false, nil
+		}
+		return nil, false, err
 	}
-
-	if data == "" {
-		klog.V(5).Infof("Secret data is empty, starting with empty mount state")
-		return nil
+	raw, ok := secret.Data[SecretDataKeyMounts]
+	if !ok {
+		return nil, false, nil
 	}
+	if len(raw) == 0 {
+		return nil, true, nil
+	}
+	mounts, err := decodeMountState(string(raw))
+	if err != nil {
+		return nil, true, fmt.Errorf("invalid mount state Secret: %w", err)
+	}
+	return mounts, true, nil
+}
 
-	var mountsData struct {
+// readSecretSnapshot returns the persisted mount snapshot for reconciliation.
+// A missing Secret is reported as unavailable so callers never treat absence
+// of evidence as proof that a mount is orphaned.
+func (ms *MountState) readSecretSnapshot(ctx context.Context) ([]*MountInfo, error) {
+	mounts, present, err := loadMountStateFromSecret(ctx, ms.client)
+	if err != nil {
+		return nil, err
+	}
+	if !present {
+		return nil, errMountSecretSnapshotUnavailable
+	}
+	return mounts, nil
+}
+
+func decodeMountState(data string) ([]*MountInfo, error) {
+	var payload struct {
 		Mounts []*MountInfo `json:"mounts"`
 	}
-
-	if err := json.Unmarshal([]byte(data), &mountsData); err != nil {
-		return fmt.Errorf("failed to unmarshal mount state: %v", err)
+	if err := json.Unmarshal([]byte(data), &payload); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal mount state: %w", err)
 	}
-
-	ms.mounts = make(map[string]*MountInfo)
-	for _, mount := range mountsData.Mounts {
+	seenKeys := make(map[string]bool, len(payload.Mounts))
+	for i, mount := range payload.Mounts {
+		if mount == nil {
+			return nil, fmt.Errorf("mount[%d] is null", i)
+		}
+		if mount.MntPath == "" || !filepath.IsAbs(mount.MntPath) {
+			return nil, fmt.Errorf("mount[%d] has invalid mnt-path %q", i, mount.MntPath)
+		}
+		if mount.ClusterID == "" {
+			return nil, fmt.Errorf("mount[%d] %s has empty cluster-id", i, mount.MntPath)
+		}
+		if mount.FusePID < 0 {
+			return nil, fmt.Errorf("mount[%d] %s has negative fuse-pid %d", i, mount.MntPath, mount.FusePID)
+		}
+		if mount.RefCount < 0 || mount.RefCount != len(mount.Volumes) {
+			return nil, fmt.Errorf("mount[%d] %s has ref-count %d for %d volume(s)", i, mount.MntPath, mount.RefCount, len(mount.Volumes))
+		}
 		key := getMountKey(mount.MntPath, mount.ClusterID)
-		ms.mounts[key] = mount
+		if seenKeys[key] {
+			return nil, fmt.Errorf("duplicate mount key %s", key)
+		}
+		seenKeys[key] = true
+		volumes := make(map[string]bool, len(mount.Volumes)+len(mount.StageVolumes))
+		for _, v := range mount.Volumes {
+			if volumes[v] {
+				return nil, fmt.Errorf("mount %s has duplicate volume %q", key, v)
+			}
+			volumes[v] = true
+		}
+		for _, v := range mount.StageVolumes {
+			if volumes[v] {
+				return nil, fmt.Errorf("mount %s has duplicate or overlapping staged volume %q", key, v)
+			}
+			volumes[v] = true
+		}
 	}
-
-	klog.Infof("Loaded %d mount(s) from Secret", len(ms.mounts))
-	return nil
+	return payload.Mounts, nil
 }
 
 // saveToSecret persists a snapshot of the current state. The state mutex is

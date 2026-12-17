@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"sync"
 
 	"github.com/container-storage-interface/spec/lib/go/csi"
 	"google.golang.org/grpc/codes"
@@ -52,6 +53,11 @@ type nodeService struct {
 	// Recovery seams; nil means the package implementations.
 	mountedInTable func(string) (bool, error)
 	lazyUnmount    func(string) error
+
+	reconciler       *mountReconciler
+	reconcilerCancel context.CancelFunc
+	reconcilerDone   chan struct{}
+	stopOnce         sync.Once
 }
 
 func (n *nodeService) lookupVolumeMount(volumeID string) (*MountInfo, bool) {
@@ -91,12 +97,47 @@ func newNodeService(nodeID string) (*nodeService, error) {
 	// Initialize FUSE manager
 	fuseManager := NewFuseManager(mountState)
 
-	return &nodeService{
+	n := &nodeService{
 		nodeID:      nodeID,
 		fuseManager: fuseManager,
 		mountState:  mountState,
 		k8sClient:   k8sClient,
-	}, nil
+	}
+	n.reconciler = newMountReconciler(mountState, fuseManager, &n.lifecycle)
+	n.startReconciler()
+	return n, nil
+}
+
+func (n *nodeService) startReconciler() {
+	if n.reconciler == nil || n.reconcilerCancel != nil {
+		return
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	n.reconcilerCancel = cancel
+	n.reconcilerDone = make(chan struct{})
+	go func(done chan struct{}) {
+		defer close(done)
+		n.reconciler.Run(ctx)
+	}(n.reconcilerDone)
+}
+
+func (n *nodeService) stopReconciler() {
+	if n.reconcilerCancel != nil {
+		n.reconcilerCancel()
+	}
+	if n.reconcilerDone != nil {
+		<-n.reconcilerDone
+	}
+}
+
+// Stop shuts down background loops owned by the node service.
+func (n *nodeService) Stop() {
+	n.stopOnce.Do(func() {
+		n.stopReconciler()
+		if n.fuseManager != nil {
+			n.fuseManager.StopBackground()
+		}
+	})
 }
 
 type stagePlan struct {
@@ -251,7 +292,7 @@ func (n *nodeService) NodeStageVolume(ctx context.Context, request *csi.NodeStag
 	if err != nil {
 		return nil, err
 	}
-	unlock, lockErr := n.lifecycle.acquire(ctx, getMountKey(plan.mntPath, plan.clusterID))
+	unlock, lockErr := n.lifecycle.acquire(ctx, getMountLifecycleKey(plan.mntPath))
 	if lockErr != nil {
 		return nil, status.FromContextError(lockErr).Err()
 	}
@@ -293,7 +334,7 @@ func (n *nodeService) NodeUnstageVolume(ctx context.Context, request *csi.NodeUn
 			return &csi.NodeUnstageVolumeResponse{}, nil
 		}
 
-		unlock, lockErr := n.lifecycle.acquire(ctx, getMountKey(mntPath, clusterID))
+		unlock, lockErr := n.lifecycle.acquire(ctx, getMountLifecycleKey(mntPath))
 		if lockErr != nil {
 			return nil, status.FromContextError(lockErr).Err()
 		}
@@ -474,7 +515,7 @@ func (n *nodeService) NodePublishVolume(ctx context.Context, request *csi.NodePu
 	klog.Infof("RequestID: %s, Calculated host sub-path: %s (mnt-path: %s, fs-path: %s, curvine-path: %s)",
 		requestID, hostSubPath, mntPath, fsPath, curvinePath)
 
-	unlock, lockErr := n.lifecycle.acquire(ctx, getMountKey(mntPath, clusterID))
+	unlock, lockErr := n.lifecycle.acquire(ctx, getMountLifecycleKey(mntPath))
 	if lockErr != nil {
 		return nil, status.FromContextError(lockErr).Err()
 	}

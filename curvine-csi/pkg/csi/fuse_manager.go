@@ -68,6 +68,8 @@ type FuseManager struct {
 type fuseProcInfo struct {
 	PID       int
 	StartTime string
+	MntPath   string
+	ClusterID string
 }
 
 type fuseSpawnRequest struct {
@@ -120,7 +122,7 @@ func getProcessKey(mntPath, clusterID string) string {
 // restages a stale mount, and records the effective PID in the mount state.
 func (fm *FuseManager) StartFuseProcess(ctx context.Context, mntPath, clusterID, masterAddrs, fsPath string, fuseParams map[string]string) error {
 	key := getProcessKey(mntPath, clusterID)
-	unlockKey, lockErr := fm.lifecycle.acquire(ctx, key)
+	unlockKey, lockErr := fm.lifecycle.acquire(ctx, getMountLifecycleKey(mntPath))
 	if lockErr != nil {
 		return lockErr
 	}
@@ -333,7 +335,7 @@ func (fm *FuseManager) updateStatePID(mntPath, clusterID string, pid int) error 
 // daemon; callers use it to avoid publishing through a dead mount.
 func (fm *FuseManager) MountReady(mntPath, clusterID string) (bool, error) {
 	key := getProcessKey(mntPath, clusterID)
-	unlockKey, lockErr := fm.lifecycle.acquire(context.Background(), key)
+	unlockKey, lockErr := fm.lifecycle.acquire(context.Background(), getMountLifecycleKey(mntPath))
 	if lockErr != nil {
 		return false, lockErr
 	}
@@ -366,13 +368,18 @@ func (fm *FuseManager) MountReady(mntPath, clusterID string) (bool, error) {
 // underlying failure leaves ownership records intact so the caller can retry
 // instead of acknowledging a teardown that did not happen.
 func (fm *FuseManager) StopFuseProcess(mntPath, clusterID string) error {
-	key := getProcessKey(mntPath, clusterID)
-	unlockKey, lockErr := fm.lifecycle.acquire(context.Background(), key)
+	unlockKey, lockErr := fm.lifecycle.acquire(context.Background(), getMountLifecycleKey(mntPath))
 	if lockErr != nil {
 		return lockErr
 	}
 	defer unlockKey()
+	return fm.stopFuseProcessLocked(mntPath, clusterID)
+}
 
+// stopFuseProcessLocked stops a FUSE process and clears its mount state.
+// Callers hold the mount lifecycle lock.
+func (fm *FuseManager) stopFuseProcessLocked(mntPath, clusterID string) error {
+	key := getProcessKey(mntPath, clusterID)
 	fm.mutex.RLock()
 	proc, exists := fm.processes[key]
 	fm.mutex.RUnlock()
@@ -420,6 +427,48 @@ func (fm *FuseManager) StopFuseProcess(mntPath, clusterID string) error {
 	}
 
 	klog.Infof("Stopped FUSE process for %s", key)
+	return nil
+}
+
+// cleanupOrphanMountLocked detaches a runtime mount that has no mount-state
+// entry and stops every daemon still serving that mount point. Callers hold
+// the mount lifecycle lock and have already verified the path is owned by the
+// CSI staging base and that no state entry references it.
+func (fm *FuseManager) cleanupOrphanMountLocked(mntPath string) error {
+	lazyUnmount := fm.lazyUnmount
+	if lazyUnmount == nil {
+		lazyUnmount = umountLazy
+	}
+	if err := lazyUnmount(mntPath); err != nil {
+		return fmt.Errorf("failed to unmount %s: %w", mntPath, err)
+	}
+
+	fm.mutex.RLock()
+	var tracked []*FuseProcess
+	var trackedKeys []string
+	for key, proc := range fm.processes {
+		if proc != nil && proc.MntPath == mntPath {
+			tracked = append(tracked, proc)
+			trackedKeys = append(trackedKeys, key)
+		}
+	}
+	fm.mutex.RUnlock()
+	for i, proc := range tracked {
+		if err := fm.supervisor().Stop(proc); err != nil {
+			return fmt.Errorf("failed to stop FUSE process %d for %s: %w", proc.PID, mntPath, err)
+		}
+		fm.mutex.Lock()
+		if current, ok := fm.processes[trackedKeys[i]]; ok && current == proc {
+			delete(fm.processes, trackedKeys[i])
+		}
+		fm.mutex.Unlock()
+	}
+
+	for _, info := range fm.discoverFuseProcesses(mntPath) {
+		if err := fm.killPID(info.PID); err != nil && !errors.Is(err, syscall.ESRCH) {
+			return fmt.Errorf("failed to kill FUSE process %d for %s: %w", info.PID, mntPath, err)
+		}
+	}
 	return nil
 }
 
@@ -768,7 +817,7 @@ func (fm *FuseManager) handleProcessExit(key string, proc *FuseProcess) {
 	if proc == nil {
 		return
 	}
-	unlockKey, lockErr := fm.lifecycle.acquire(context.Background(), key)
+	unlockKey, lockErr := fm.lifecycle.acquire(context.Background(), getMountLifecycleKey(proc.MntPath))
 	if lockErr != nil {
 		return
 	}
@@ -887,11 +936,13 @@ func isProcessRunning(pid int) bool {
 	return true
 }
 
-// listFuseProcesses scans /proc for curvine-fuse daemons serving mntPath.
-func listFuseProcesses(mntPath string) []fuseProcInfo {
+// listAllFuseProcesses scans /proc for every live curvine-fuse daemon and
+// reports the mount path from its command line. A failure to read /proc is
+// returned so callers can skip cleanup rather than treat it as no daemons.
+func listAllFuseProcesses() ([]fuseProcInfo, error) {
 	entries, err := os.ReadDir("/proc")
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	var procs []fuseProcInfo
 	for _, entry := range entries {
@@ -906,33 +957,56 @@ func listFuseProcesses(mntPath string) []fuseProcInfo {
 		if err != nil {
 			continue
 		}
-		if !cmdlineServesMount(args, mntPath) {
+		mntPath, ok := cmdlineMountPath(args)
+		if !ok {
 			continue
 		}
 		state, startTime, err := procStat(pid)
 		if err != nil || state == "Z" || state == "X" || state == "x" {
 			continue
 		}
-		procs = append(procs, fuseProcInfo{PID: pid, StartTime: startTime})
+		procs = append(procs, fuseProcInfo{PID: pid, StartTime: startTime, MntPath: mntPath})
 	}
 	sort.Slice(procs, func(i, j int) bool { return procs[i].PID < procs[j].PID })
-	return procs
+	return procs, nil
+}
+
+// listFuseProcesses scans /proc for curvine-fuse daemons serving mntPath.
+func listFuseProcesses(mntPath string) []fuseProcInfo {
+	procs, err := listAllFuseProcesses()
+	if err != nil {
+		return nil
+	}
+	filtered := make([]fuseProcInfo, 0, len(procs))
+	for _, info := range procs {
+		if info.MntPath == mntPath {
+			filtered = append(filtered, info)
+		}
+	}
+	return filtered
+}
+
+func cmdlineMountPath(args []string) (string, bool) {
+	if len(args) == 0 || filepath.Base(args[0]) != "curvine-fuse" {
+		return "", false
+	}
+	for i := 1; i < len(args); i++ {
+		if args[i] == "--mnt-path" && i+1 < len(args) && args[i+1] != "" {
+			return args[i+1], true
+		}
+		if strings.HasPrefix(args[i], "--mnt-path=") {
+			value := strings.TrimPrefix(args[i], "--mnt-path=")
+			if value != "" {
+				return value, true
+			}
+		}
+	}
+	return "", false
 }
 
 func cmdlineServesMount(args []string, mntPath string) bool {
-	if len(args) == 0 || filepath.Base(args[0]) != "curvine-fuse" {
-		return false
-	}
-	for i := 1; i < len(args); i++ {
-		if args[i] == "--mnt-path" && i+1 < len(args) && args[i+1] == mntPath {
-			return true
-		}
-		if strings.HasPrefix(args[i], "--mnt-path=") &&
-			strings.TrimPrefix(args[i], "--mnt-path=") == mntPath {
-			return true
-		}
-	}
-	return false
+	got, ok := cmdlineMountPath(args)
+	return ok && got == mntPath
 }
 
 // procStat returns the process state and start time (clock ticks since boot) so
@@ -960,11 +1034,23 @@ func procStartTime(pid int) (string, error) {
 	return startTime, err
 }
 
+// StopBackground stops the health checker and waits for it to exit.
+func (fm *FuseManager) StopBackground() {
+	if fm.healthCheck != nil {
+		fm.healthCheck.Stop()
+	}
+}
+
 // HealthChecker periodically checks FUSE process health
 type HealthChecker struct {
 	fm            *FuseManager
 	checkInterval time.Duration
 	stopCh        chan struct{}
+	doneCh        chan struct{}
+	stopOnce      sync.Once
+	mu            sync.Mutex
+	started       bool
+	stopped       bool
 }
 
 // NewHealthChecker creates a new health checker
@@ -973,11 +1059,21 @@ func NewHealthChecker(fm *FuseManager) *HealthChecker {
 		fm:            fm,
 		checkInterval: 30 * time.Second,
 		stopCh:        make(chan struct{}),
+		doneCh:        make(chan struct{}),
 	}
 }
 
 // Start starts the health checker
 func (hc *HealthChecker) Start() {
+	hc.mu.Lock()
+	hc.started = true
+	shouldReturn := hc.stopped
+	hc.mu.Unlock()
+	if shouldReturn {
+		close(hc.doneCh)
+		return
+	}
+	defer close(hc.doneCh)
 	ticker := time.NewTicker(hc.checkInterval)
 	defer ticker.Stop()
 
@@ -991,9 +1087,16 @@ func (hc *HealthChecker) Start() {
 	}
 }
 
-// Stop stops the health checker
+// Stop stops the health checker and waits for a running loop to exit.
 func (hc *HealthChecker) Stop() {
-	close(hc.stopCh)
+	hc.mu.Lock()
+	hc.stopped = true
+	started := hc.started
+	hc.mu.Unlock()
+	hc.stopOnce.Do(func() { close(hc.stopCh) })
+	if started {
+		<-hc.doneCh
+	}
 }
 
 // checkHealth checks health of all FUSE processes

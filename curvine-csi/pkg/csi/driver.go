@@ -344,6 +344,12 @@ func (d *Driver) Stop() {
 	if d.srv != nil {
 		d.srv.GracefulStop()
 	}
+	d.nodeMu.Lock()
+	node := d.nodeServer
+	d.nodeMu.Unlock()
+	if stopper, ok := node.(interface{ Stop() }); ok {
+		stopper.Stop()
+	}
 	klog.Infof("Driver stopped")
 }
 
