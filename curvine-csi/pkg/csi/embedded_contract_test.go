@@ -55,28 +55,22 @@ func TestEmbeddedIdentityAndCapabilitySurface(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetPluginCapabilities: %v", err)
 	}
-	if len(caps.Capabilities) != 2 {
-		t.Fatalf("plugin capabilities = %d, want 2", len(caps.Capabilities))
+	if len(caps.Capabilities) != 1 {
+		t.Fatalf("plugin capabilities = %d, want 1", len(caps.Capabilities))
 	}
 	serviceCaps := make(map[csipb.PluginCapability_Service_Type]bool)
-	expansionCaps := make(map[csipb.PluginCapability_VolumeExpansion_Type]bool)
 	for _, capability := range caps.Capabilities {
 		switch typed := capability.Type.(type) {
 		case *csipb.PluginCapability_Service_:
 			serviceCaps[typed.Service.Type] = true
 		case *csipb.PluginCapability_VolumeExpansion_:
-			expansionCaps[typed.VolumeExpansion.Type] = true
+			t.Fatalf("unexpected volume expansion capability: %v", typed.VolumeExpansion.Type)
 		default:
 			t.Fatalf("unexpected plugin capability type %T", capability.Type)
 		}
 	}
 	if !serviceCaps[csipb.PluginCapability_Service_CONTROLLER_SERVICE] {
 		t.Fatal("CONTROLLER_SERVICE capability is not advertised")
-	}
-	// Current surface advertises offline expansion even though ControllerExpandVolume
-	// is unimplemented. This test pins the present declaration so any change is explicit.
-	if !expansionCaps[csipb.PluginCapability_VolumeExpansion_OFFLINE] {
-		t.Fatal("OFFLINE expansion capability is not advertised")
 	}
 
 	probe, err := d.Probe(ctx, &csipb.ProbeRequest{})

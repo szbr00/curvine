@@ -61,14 +61,6 @@ func (d *Driver) GetPluginCapabilities(ctx context.Context, request *csi.GetPlug
 				},
 			},
 		},
-		{
-			// Declare support for volume expansion capability
-			Type: &csi.PluginCapability_VolumeExpansion_{
-				VolumeExpansion: &csi.PluginCapability_VolumeExpansion{
-					Type: csi.PluginCapability_VolumeExpansion_OFFLINE,
-				},
-			},
-		},
 	}
 
 	resp := &csi.GetPluginCapabilitiesResponse{
