@@ -1,0 +1,11 @@
+# EXP-006 全量回归后集群残留核对 20261217-140005
+
+- 时间：2026-12-17T14:00:05
+- 集群：单节点 k3s，namespace `curvine`，Helm release `curvine-csi` revision 5 STATUS deployed
+- Helm pods：controller 3/3 Running，node 3/3 Running
+- 测试 Pod / PV / PVC：无（`kubectl get pods -A` 无 `l0-|l1-|l2-|e4-|csi-l` 测试 Pod；`kubectl -n curvine get pvc` 与 `kubectl get pv` 均为空；无对应遗留测试 StorageClass）
+- 状态 Secret：`curvine-csi-mount-<node-name>` 存在，解析 `mounts.json` 为 `{"mounts":[]}`（0 条挂载状态）
+- 活跃 FUSE / 挂载：节点插件容器内非僵尸 `curvine-fuse` 进程 0；`/proc/self/mountinfo` 无 `fuse.curvinefs` 挂载（仅有 ext4 hostPath `/csi` 绑定挂载）
+- 已知非 CSI 残留：节点插件容器内存在 2 个 `<defunct>` 僵尸条目（PID 65/121，State Z，PPid 1），来源于 L2-13 孤儿注入用例 kill 注入占位进程后 PID 1 未回收，与 EXP-004 merge-gate 记录的注入副产物同类；无对应活跃进程、挂载或状态条目
+- staging 目录：`/var/lib/kubelet/plugins/kubernetes.io/csi/curvine` 下保留 518 个历史 hash 目录（496 个含空 `fuse-mount` 目录，3 个含 2026-12-16 创建的空 PVC 子目录）；本轮结束后无活跃挂载、无状态引用，空目录属于历史累积项
+- 结论：无活跃 FUSE、无 FUSE 挂载、无测试 PV/PVC/Pod、Secret 状态为空；仅保留既有空 staging 目录与 L2-13 注入僵尸副产物

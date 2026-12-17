@@ -1,0 +1,7 @@
+run_id=exp006-l3-timeout base_fs=/csi-stability/l3-exp006-l3-timeout mode=embedded trigger=d2 snapshots=/home/myles/桌面/project/curvine-csi/env/reports/snapshots/exp006-l3-timeout
+[L3-13] CSI 触发接口语义（D2 编排触发） ...
+[L3-13] PASS (43.6s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L3-exp006-l3-timeout.md
+report: /home/myles/桌面/project/curvine-csi/env/reports/L3-exp006-l3-timeout.md
+summary:
+L3-13: PASS

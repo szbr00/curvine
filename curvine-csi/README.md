@@ -54,7 +54,7 @@ embedded-mode behavior changes are involved.
 
 | Path | Contents |
 | --- | --- |
-| `main.go` | Entry point. Flags: `--endpoint`, `--nodeid`, `--version`, `--version-json` |
+| `main.go` | Entry point. Flags: `--endpoint`, `--nodeid`, `--version`, `--version-json`; subcommands: `hot-restart`, `hot-restart-status` (embedded mode only) |
 | `pkg/csi/` | Driver: identity, controller and node services, mount modes, FUSE command line, Kubernetes clients |
 | `deploy/` | Manifests that install the driver in the `curvine` namespace |
 | `examples/` | StorageClass, PVC, PV, Pod, Deployment and StatefulSet examples, see [examples/README.md](examples/README.md) |
@@ -134,6 +134,7 @@ What to edit before you apply, if your cluster differs:
   | `STANDALONE_HOST_MOUNT_BASE_DIR` | `/var/lib/kubelet/plugins/curvine` | Standalone mode: `<base>/<mount-key>/fuse-mount` on the **host**, mounted into each mount pod and bound into the pod volumes. It must also be visible at the same path inside the node plugin container, because the driver binds from there. |
   | `RECONCILE_INTERVAL` | `30s` | Node plugin reconciler scan interval (minimum `1s`; invalid values log an error and fall back to the default). Cleanup still requires the stable window below. |
   | `RECONCILE_GRACE_RUNS` | `2` | Consecutive stable replicas before the reconciler removes a zero-reference mount or stateless runtime orphan (minimum `1`; invalid values fall back to the default). |
+  | `CSI_CONTROL_SOCKET` | `/tmp/curvine-csi-control.sock` | Embedded mode: local Unix socket for the CSI-orchestrated FUSE hot-restart control API (`0600`, inside the node plugin). Stale sockets are replaced; non-socket files are never overwritten. |
 
   The two values describe different namespaces (container vs host), so they differ whenever the kubelet root is mounted under another path in the node plugin. **Changing these env vars alone is not enough:** the node plugin's `hostPath` volumes must mount the kubelet root that contains the paths named here, and use `mountPropagation: Bidirectional`; for standalone mode the host-side and container-side paths must be identical. Otherwise the driver writes to a path the container cannot see (or that kubelet never looks at), and staging fails or times out with the pod stuck in `ContainerCreating`. For k0s with the kubelet root mounted at its real path, set both, and adjust the manifest `hostPath` volumes and `DRIVER_REG_SOCK_PATH` accordingly:
 
@@ -154,6 +155,19 @@ What to edit before you apply, if your cluster differs:
 ## Use
 
 [examples/README.md](examples/README.md) walks through dynamic provisioning with a StorageClass, static provisioning with a PV, and Pod, Deployment and StatefulSet workloads, plus troubleshooting and clean-up.
+
+### Hot restart (embedded mode)
+
+The embedded node plugin exposes a local control API through `CSI_CONTROL_SOCKET` and the binary subcommands `hot-restart` and `hot-restart-status`. Trigger one managed FUSE mount by exactly one of `--volume-id`, `--mount-key`, or `--mnt-path` (optionally filtered by `--cluster-id`):
+
+```bash
+kubectl -n curvine exec <node-plugin-pod> -c csi-plugin -- \
+  /opt/curvine/csi hot-restart --mount-key <mount-key>
+kubectl -n curvine exec <node-plugin-pod> -c csi-plugin -- \
+  /opt/curvine/csi hot-restart-status --operation-id <operation-id>
+```
+
+The command returns JSON with `status` (`completed`, `triggered`, `failed`, `not_found`, or `invalid`), `operationId`, `oldPid`, `newPid`, `elapsedMs`, and an optional `errorCode`. Use `--no-wait` to return `triggered` immediately and poll with `hot-restart-status`; `--timeout` defaults to `10s` and is capped at `60s`. Concurrent triggers for the same mount share one operation. The restart validates the target against mount state, sends `SIGUSR1` only to the managed FUSE process, adopts the single successor with matching argv, and syncs the new PID into mount state. Standalone mode does not expose this API.
 
 ## Configuration
 

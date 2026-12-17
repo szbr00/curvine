@@ -1,0 +1,29 @@
+=== timestamp ===
+2026-12-17T13:26:00+08:00
+=== image ===
+Id=sha256:5cf0ebe770d431b22765354db7bca4b00b6c805b97c498cbea849c5d00c1378b Digest=127.0.0.1:5000/curvine-test/runtime@sha256:5cf0ebe770d431b22765354db7bca4b00b6c805b97c498cbea849c5d00c1378b Size=80305235 Created=2026-12-17T13:15:32.895425949+08:00
+=== helm release ===
+WARNING: Kubernetes configuration file is group-readable. This is insecure. Location: /home/myles/.kube/config
+WARNING: Kubernetes configuration file is world-readable. This is insecure. Location: /home/myles/.kube/config
+[{"name":"curvine-csi","namespace":"curvine","revision":"5","updated":"2026-12-17 13:15:40.205230214 +0800 CST","status":"deployed","chart":"curvine-csi-0.2.0-alpha","app_version":"0.2.0-alpha"}]
+=== pods ===
+NAME                                      READY            STATUS
+curvine-csi-controller-8596b69c7c-cbkkq   true,true,true   Running
+curvine-csi-node-rnvp7                    true,true,true   Running
+=== node plugin version ===
+pod=curvine-csi-node-rnvp7
+{
+  "component": "csi",
+  "release_version": "dev-test",
+  "git_commit": "aae90d1",
+  "git_tag": "",
+  "git_branch": "exp/csi-internal-refactor",
+  "protocol_version": 1,
+  "min_protocol_version": 1,
+  "capabilities": []
+}
+=== control socket ===
+srw------- 1 root root 0 Dec 17 05:15 /tmp/curvine-csi-control.sock
+=== hot-restart missing mountKey smoke ===
+{"requestId":"req-8ea650fb","status":"not_found","mountKey":"doesnotexist","elapsedMs":0,"errorCode":"mount_not_found","message":"mountKey doesnotexist is not mounted"}
+command terminated with exit code 1

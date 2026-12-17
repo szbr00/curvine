@@ -1,0 +1,7 @@
+run_id=exp006-e4-07 base_fs=/csi-stability/e4-exp006-e4-07 mode=embedded snapshots=/home/myles/桌面/project/curvine-csi/env/reports/snapshots/exp006-e4-07
+[E4-07] 后端中断 + FUSE 热重启组合（D2） ...
+[E4-07] PASS (28.5s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/E4-exp006-e4-07.md
+report: /home/myles/桌面/project/curvine-csi/env/reports/E4-exp006-e4-07.md
+summary:
+E4-07: PASS

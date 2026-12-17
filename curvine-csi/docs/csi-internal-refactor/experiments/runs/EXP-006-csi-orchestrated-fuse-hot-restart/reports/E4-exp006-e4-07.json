@@ -1,0 +1,198 @@
+{
+  "suite": "E4",
+  "run_id": "exp006-e4-07",
+  "generated_at": "2026-12-17T13:24:01+0800",
+  "base_fs": "/csi-stability/e4-exp006-e4-07",
+  "mode": "embedded",
+  "cases": [
+    {
+      "case": "E4-07",
+      "title": "后端中断 + FUSE 热重启组合（D2）",
+      "mode": "E",
+      "method": "集群集成(embedded)",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "baseline V1/P1 running with writable volume",
+          "ok": true,
+          "defect": true,
+          "detail": "{'bound': True, 'running': True, 'base_write': True, 'handle': '8e9746a4@/csi-stability/e4-exp006-e4-07/e4-07/vol@pvc-3df0b3ff-8e0e-4e82-8b3a-fa9cc72d7c4d'}"
+        },
+        {
+          "name": "backend restart window completed around hot restart",
+          "ok": true,
+          "defect": true,
+          "detail": "{'stop_rc': 0, 'start_rc': 0, 'ready': {'ok': True, 'elapsed': 0.01, 'states': {'worker': {'service': 'worker', 'container': 'curvine-worker', 'port': 8997, 'exists': True, 'running': True, 'status': 'running', 'started_at': '2026-12-17T05:23:44.662190163Z', 'restart_count': 0, 'error': ''}}}}"
+        },
+        {
+          "name": "normal hot restart: existing Pod not recreated",
+          "ok": true,
+          "defect": true,
+          "detail": "{'before': {'name': 'pod-v1', 'uid': 'e222e586-2bc1-4ac5-9391-ab44a3cc4f2c', 'created': '2026-12-17T05:23:39Z', 'phase': 'Running', 'container_id': 'd4802234285cf1a822fbae14ac390f27fc5e588fa67c5484a9d83629a9869272', 'restart_count': 0}, 'after': {'name': 'pod-v1', 'uid': 'e222e586-2bc1-4ac5-9391-ab44a3cc4f2c', 'created': '2026-12-17T05:23:39Z', 'phase': 'Running', 'container_id': 'd4802234285cf1a822fbae14ac390f27fc5e588fa67c5484a9d83629a9869272', 'restart_count': 0}}"
+        },
+        {
+          "name": "normal hot restart: same mount ID preserved without restage",
+          "ok": true,
+          "defect": true,
+          "detail": "{'mount_before': '6950', 'mount_after': '6950', 'pids_before': ['2802:119921165'], 'pids_after': ['2871:119921503']}"
+        },
+        {
+          "name": "normal hot restart: CSI state tracks new FUSE PID",
+          "ok": true,
+          "defect": true,
+          "detail": "{'new_pid': 2871, 'entry': {'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/bd6ae9d9993fbc3e1c1d7c32c132bf12/fuse-mount', 'fs-path': '/csi-stability/e4-exp006-e4-07/e4-07/vol', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 2871, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/e4-exp006-e4-07/e4-07/vol@pvc-3df0b3ff-8e0e-4e82-8b3a-fa9cc72d7c4d']}}"
+        },
+        {
+          "name": "normal hot restart: single FUSE/mount/state consistent",
+          "ok": true,
+          "defect": true,
+          "detail": "{'issues': [], 'secret_exists': True, 'entries': [{'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/bd6ae9d9993fbc3e1c1d7c32c132bf12/fuse-mount', 'fs-path': '/csi-stability/e4-exp006-e4-07/e4-07/vol', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 2871, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/e4-exp006-e4-07/e4-07/vol@pvc-3df0b3ff-8e0e-4e82-8b3a-fa9cc72d7c4d']}], 'procs': ['root        2871       1  0 05:23 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/e4-exp006-e4-07/e4-07/vol --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/bd6ae9d9993fbc3e1c1d7c32c132bf12/fuse-mount'], 'mnt_paths': ['/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/bd6ae9d9993fbc3e1c1d7c32c132bf12/fuse-mount'], 'mountinfo': {'/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/bd6ae9d9993fbc3e1c1d7c32c132bf12/fuse-mount': [{'id': '6950', 'parent': '30', 'dev': '0:252', 'major': '0', 'minor': '252', 'root': '/', 'mnt': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/bd6ae9d9993fbc3e1c1d7c32c132bf12/fuse-mount', 'opts': 'rw,relatime', 'fstype': 'fuse.curvinefs', 'source': 'curvinefs', 'super_opts': 'rw,user_id=0,group_id=0,default_permissions,allow_other', 'raw': '6950 30 0:252 / /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/bd6ae9d9993fbc3e1c1d7c32c132bf12/fuse-mount rw,relatime shared:1523 - fuse.curvinefs curvinefs rw,user_id=0,group_id=0,default_permissions,allow_other'}]}}"
+        },
+        {
+          "name": "normal hot restart completes within T_recover from trigger",
+          "ok": true,
+          "defect": true,
+          "detail": "{'ok': True, 'pid': 2871, 'elapsed': 0.105}"
+        },
+        {
+          "name": "data intact and writable after backend+hot-restart combo",
+          "ok": true,
+          "defect": true,
+          "detail": "{'ok': True, 'read': {'ok': True, 'rc': 0, 'out': 'e4-07-baseline', 'err': '', 'errno': 'OK', 'elapsed': 0.08}, 'write_read': True, 'elapsed': 1.32}"
+        }
+      ],
+      "notes": [
+        "E4-07 executes D2 hot restart trigger; d2_response={'operationId': 'hr-req-85006235', 'requestId': 'req-04346fdd', 'status': 'completed', 'mountKey': 'bd6ae9d9993fbc3e1c1d7c32c132bf12', 'mntPath': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/bd6ae9d9993fbc3e1c1d7c32c132bf12/fuse-mount', 'clusterId': '8e9746a4', 'oldPid': 2802, 'newPid': 2871, 'elapsedMs': 105, '_rc': 0}",
+        "duration=28.5s"
+      ],
+      "metrics": {
+        "hot_restart": {
+          "old_pid": 2802,
+          "new_pid": 2871,
+          "ok": true,
+          "elapsed": 0.105,
+          "mode": "D2",
+          "operation_id": "hr-req-85006235",
+          "error_code": null
+        },
+        "pod_recreated": false,
+        "restage_triggered": false,
+        "timings": {
+          "fault_to_backend_healthy": 3.476,
+          "backend_to_recovered": 2.907,
+          "recreate_to_recovered": null,
+          "fault_to_recovered": 6.383
+        }
+      },
+      "timeline": [
+        {
+          "at": "2026-12-17T13:23:42+0800",
+          "elapsed": 0.0,
+          "event": "fault_start",
+          "services": [
+            "worker"
+          ],
+          "style": "stop"
+        },
+        {
+          "at": "2026-12-17T13:23:43+0800",
+          "elapsed": 1.077,
+          "event": "hot_restart_trigger"
+        },
+        {
+          "at": "2026-12-17T13:23:45+0800",
+          "elapsed": 3.476,
+          "event": "backend_healthy",
+          "ok": true
+        },
+        {
+          "at": "2026-12-17T13:23:48+0800",
+          "elapsed": 6.383,
+          "event": "recovered",
+          "via": "hot_restart"
+        }
+      ]
+    }
+  ],
+  "contract": "B1",
+  "preflight": {
+    "mode": "embedded",
+    "node_pod": "curvine-csi-node-rnvp7",
+    "backend": {
+      "ok": true,
+      "elapsed": 0.02,
+      "states": {
+        "master": {
+          "service": "master",
+          "container": "curvine-master",
+          "port": 8995,
+          "exists": true,
+          "running": true,
+          "status": "running",
+          "started_at": "2026-12-17T04:36:21.158913513Z",
+          "restart_count": 0,
+          "error": ""
+        },
+        "worker": {
+          "service": "worker",
+          "container": "curvine-worker",
+          "port": 8997,
+          "exists": true,
+          "running": true,
+          "status": "running",
+          "started_at": "2026-12-17T04:40:23.146979221Z",
+          "restart_count": 0,
+          "error": ""
+        }
+      }
+    },
+    "host_helper": {
+      "ok": true,
+      "out": "host-helper-ok\nfuse-sysfs-ok"
+    },
+    "active_curvine_pvcs": [],
+    "issues": [],
+    "ok": true
+  },
+  "timeouts": {
+    "default": 120,
+    "backend": 120,
+    "recreate": 120,
+    "fuse_conn": 120,
+    "hot_restart": 120
+  },
+  "fault_config": {
+    "down_seconds": 2,
+    "rounds": 3,
+    "hot_restart_mode": "D2"
+  },
+  "backend_finally": {
+    "ok": true,
+    "elapsed": 0.03,
+    "states": {
+      "master": {
+        "service": "master",
+        "container": "curvine-master",
+        "port": 8995,
+        "exists": true,
+        "running": true,
+        "status": "running",
+        "started_at": "2026-12-17T04:36:21.158913513Z",
+        "restart_count": 0,
+        "error": ""
+      },
+      "worker": {
+        "service": "worker",
+        "container": "curvine-worker",
+        "port": 8997,
+        "exists": true,
+        "running": true,
+        "status": "running",
+        "started_at": "2026-12-17T05:23:44.662190163Z",
+        "restart_count": 0,
+        "error": ""
+      }
+    },
+    "started": {}
+  }
+}

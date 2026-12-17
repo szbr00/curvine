@@ -1,0 +1,53 @@
+run_id=20261217-133208 base_fs=/csi-stability/l1-20261217-133208 mode=embedded snapshots=/home/myles/桌面/project/curvine-csi/env/reports/snapshots/20261217-133208
+[L1-01] 控制面空闲重启 ...
+[L1-01] PASS (41.7s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L1-20261217-133208.md
+[L1-02] CreateVolume 过程中控制面被杀 ...
+[L1-02] PASS (103.2s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L1-20261217-133208.md
+[L1-03] DeleteVolume 过程中控制面被杀 ...
+[L1-03] PASS (74.5s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L1-20261217-133208.md
+[L1-04] 控制面容器重启与 sidecar 故障域 ...
+[L1-04] PASS (57.9s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L1-20261217-133208.md
+[L1-05] 节点插件重启 — embedded ...
+[L1-05] PASS (37.7s)
+    FAIL: embedded container restart: same Pod auto-recovers without recreation: read_rc=1; out=cat: can't open '/data/base.txt': Socket not connected
+command terminated with exit code 1
+    FAIL: embedded pod deletion: same Pod auto-recovers without recreation: read_rc=1; out=cat: can't open '/data/after-a.txt': Socket not connected
+command terminated with exit code 1
+report: /home/myles/桌面/project/curvine-csi/env/reports/L1-20261217-133208.md
+[L1-06] 节点插件重启 — standalone ...
+[L1-06] SKIP (0.1s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L1-20261217-133208.md
+[L1-07] FUSE 异常退出 — embedded ...
+[L1-07] PASS (38.3s)
+    FAIL: FUSE kill auto-recovery without operator action: procs=[]; v1_rc=1; v2_rc=1
+report: /home/myles/桌面/project/curvine-csi/env/reports/L1-20261217-133208.md
+[L1-08] FUSE 容器崩溃 — standalone ...
+[L1-08] SKIP (0.1s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L1-20261217-133208.md
+[L1-09] standalone 挂载 Pod 被删除/驱逐 ...
+[L1-09] SKIP (0.1s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L1-20261217-133208.md
+[L1-10] 故障隔离与共享挂载安全 ...
+[L1-10] PASS (55.5s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L1-20261217-133208.md
+[L1-11] 控制面不可用时的数据面与存量卷新建 Pod ...
+[L1-11] PASS (45.0s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L1-20261217-133208.md
+report: /home/myles/桌面/project/curvine-csi/env/reports/L1-20261217-133208.md
+
+=== SUMMARY ===
+L1-01: PASS
+L1-02: PASS
+L1-03: PASS
+L1-04: PASS
+L1-05: PASS
+L1-06: SKIP
+L1-07: PASS
+L1-08: SKIP
+L1-09: SKIP
+L1-10: PASS
+L1-11: PASS

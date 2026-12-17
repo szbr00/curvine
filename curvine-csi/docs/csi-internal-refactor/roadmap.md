@@ -12,6 +12,7 @@
 | Phase 2 | EXP-003 | 低风险核心重构：精确身份、per-mount 串行化、FuseSupervisor、清理错误语义、controller/node 懒初始化 | 中 | 已完成（EXP-003，tag `exp-csi-refactor-phase2`） |
 | Phase 3 | EXP-004 / EXP-004S / EXP-004M | 保守 Reconciler/GC 与状态快照校验（Secret 仍为同步权威），并完成 Helm 部署与合并前全量回归门禁 | 中-高 | 已完成（EXP-004 + EXP-004S + EXP-004M，tag `exp-csi-refactor-phase3` / `exp-csi-refactor-phase3-supplement` / `exp-csi-refactor-phase3-merge-gate`） |
 | Phase 4 | EXP-004G / EXP-005 | 前置技术验证 G-2/G-4；窄范围 FUSE 启动就绪轮询与 Reconciler 节奏可配置（异步投影/本地 journal 不引入） | 高 | 已完成（EXP-004G 通过；EXP-005 通过，tag `exp-csi-refactor-phase5`，本地未推送） |
+| Phase 5 | EXP-006 | CSI 编排触发 FUSE 热重启（D2：embedded 本地 Unix 控制面/CLI、精确目标解析、并发去重、后继接管与 Secret PID 同步） | 中 | 已完成（EXP-006，tag `exp-csi-refactor-phase6`，本地未推送） |
 
 ## Phase 0：基线冻结（已完成）
 
@@ -148,6 +149,13 @@ external-provisioner v1.6.0 与 v5.0.1 均使用 `connection.OnConnectionLoss(co
 ### 原探索方向（EXP-004G/EXP-005 评审输入）
 
 - 节点本地 journal/cache 与 Secret 异步投影、更快 GC 与并发挂载恢复、任何引入新字段或写先后顺序变化的方案均需单独 gate；EXP-004G 与 EXP-005 基线均未显示需要引入这些高风险改动的瓶颈，本阶段不实施。
+
+## Phase 5：CSI 编排 FUSE 热重启（EXP-006，已完成）
+
+- 记录见 [EXP-006-csi-orchestrated-fuse-hot-restart](./experiments/runs/EXP-006-csi-orchestrated-fuse-hot-restart/README.md)；镜像 `127.0.0.1:5000/curvine-test/runtime:c67bcba7-r10`，基线 `aae90d1`，tag `exp-csi-refactor-phase6`（本地，未推送）。
+- 范围：embedded node plugin 新增本地 Unix HTTP 控制面（`CSI_CONTROL_SOCKET`，默认 `/tmp/curvine-csi-control.sock`）与 `/opt/curvine/csi hot-restart` / `hot-restart-status` CLI；按 `volumeId`/`mountKey`/`mntPath`（可选 `clusterId`）精确解析挂载，缺失返回 `not_found` 且零副作用，非法/歧义/越界返回 `invalid`；同挂载进行中请求共享 `operationId` 去重，`wait=false` 返回 `triggered`，状态查询保留最近 64 条；`FuseManager.HotRestart` 在 per-mount lifecycle 锁内校验挂载/唯一活进程/argv、发 `SIGUSR1`、等待旧进程退出与唯一后继、校验 mounted table/argv 后 `Supervisor.Adopt` 并同步 Secret PID。standalone 不启动控制面、不支持 D2；未改 Secret schema、挂载布局、CSI gRPC 语义、P2-1、controller HA、异步投影/本地 journal/GC 条件。
+- 结果：Go 全量 `8.727s`、定向 race `1.780s`、harness 66 项单测通过；L3-13 D2 语义 20/20、L3-15 8/8（D2 日志检查从 OBSERVE 提升为硬断言）、L3 全量（L3-01/02/06/13/14/15 PASS，L3-03 standalone SKIP）、E4-07 后端中断 + D2 组合（old 2802→new 2871、0.105s、无 Pod 重建/restage）通过；全量 L0/L1/L2/E4 回归与基线一致（L0-12 已知 P2-1、L1/L2 预期 SKIP、E4-00～E4-08 全 PASS，回归后无活跃 CSI 残留）。
+- 决策：保留 D2 作为 embedded 模式 CSI 编排热重启入口；不迁移 standalone 热重启、不引入 Secret schema 变更/异步投影/本地 journal/GC 条件放宽；后续更底层 Curvine 重启/EIO 场景另行评审。
 
 ## 每次实验的统一执行流程
 

@@ -1,0 +1,11 @@
+run_id=exp006-l3-d2 base_fs=/csi-stability/l3-exp006-l3-d2 mode=embedded trigger=d2 snapshots=/home/myles/桌面/project/curvine-csi/env/reports/snapshots/exp006-l3-d2
+[L3-13] CSI 触发接口语义（D2 编排触发） ...
+[L3-13] PASS (43.5s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L3-exp006-l3-d2.md
+[L3-15] 可观测性、状态载体与状态文件清理（D2 编排触发） ...
+[L3-15] PASS (20.2s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L3-exp006-l3-d2.md
+report: /home/myles/桌面/project/curvine-csi/env/reports/L3-exp006-l3-d2.md
+summary:
+L3-13: PASS
+L3-15: PASS
