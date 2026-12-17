@@ -1,0 +1,1242 @@
+{
+  "suite": "E4",
+  "run_id": "20261217-104955",
+  "generated_at": "2026-12-17T10:57:01+0800",
+  "base_fs": "/csi-stability/e4-20261217-104955",
+  "mode": "embedded",
+  "cases": [
+    {
+      "case": "E4-00",
+      "title": "embedded 注入与观测能力预检",
+      "mode": "E",
+      "method": "集群集成(embedded)",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "embedded node plugin pod ready",
+          "ok": true,
+          "defect": true,
+          "detail": "curvine-csi-node-lttcl"
+        },
+        {
+          "name": "Curvine master/worker healthy",
+          "ok": true,
+          "defect": true,
+          "detail": "{'ok': True, 'elapsed': 0.02, 'states': {'master': {'service': 'master', 'container': 'curvine-master', 'port': 8995, 'exists': True, 'running': True, 'status': 'running', 'started_at': '2026-12-17T01:39:45.469574649Z', 'restart_count': 0, 'error': ''}, 'worker': {'service': 'worker', 'container': 'curvine-worker', 'port': 8997, 'exists': True, 'running': True, 'status': 'running', 'started_at': '2026-12-17T01:43:38.638124495Z', 'restart_count': 0, 'error': ''}}}"
+        },
+        {
+          "name": "privileged host helper can read host /sys/fs/fuse/connections",
+          "ok": true,
+          "defect": true,
+          "detail": "host-helper-ok\nfuse-sysfs-ok"
+        },
+        {
+          "name": "disposable baseline volume mounted and writable",
+          "ok": true,
+          "defect": true,
+          "detail": "{'bound': True, 'running': True, 'base_write': True, 'handle': '8e9746a4@/csi-stability/e4-20261217-104955/e4-00/vol@pvc-74c483cd-69b2-4522-a21a-2e9f8fc82199'}"
+        },
+        {
+          "name": "single fuse.curvinefs mount entry exposes connection minor",
+          "ok": true,
+          "defect": true,
+          "detail": "{'mountinfo': [{'id': '3729', 'parent': '30', 'dev': '0:84', 'major': '0', 'minor': '84', 'root': '/', 'mnt': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/0fb0ee219e4342ddc62b446da435cbaf/fuse-mount', 'opts': 'rw,relatime', 'fstype': 'fuse.curvinefs', 'source': 'curvinefs', 'super_opts': 'rw,user_id=0,group_id=0,default_permissions,allow_other', 'raw': '3729 30 0:84 / /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/0fb0ee219e4342ddc62b446da435cbaf/fuse-mount rw,relatime shared:1076 - fuse.curvinefs curvinefs rw,user_id=0,group_id=0,default_permissions,allow_other'}], 'connection_id': 84}"
+        },
+        {
+          "name": "FUSE connection directory visible via privileged helper",
+          "ok": true,
+          "defect": true,
+          "detail": "{'id': 84, 'path': '/proc/1/root/sys/fs/fuse/connections/84', 'exists': True, 'attrs': {'abort': 'waiting=0', 'max_background': '1024', 'congestion_threshold': '768'}, 'raw': '__EXISTS__\\nabort=waiting=0\\nmax_background=1024\\ncongestion_threshold=768\\n\\ncat: read error: Invalid argument'}"
+        }
+      ],
+      "notes": [
+        "duration=22.7s"
+      ],
+      "metrics": {
+        "connection_id": 84,
+        "connection_attrs": {
+          "abort": "waiting=0",
+          "max_background": "1024",
+          "congestion_threshold": "768"
+        },
+        "fuse_identities": [
+          {
+            "pid": 1950,
+            "argv": "/opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/e4-20261217-104955/e4-00/vol --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/0fb0ee219e4342ddc62b446da435cbaf/fuse-mount",
+            "line": "root        1950       1  1 02:50 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/e4-20261217-104955/e4-00/vol --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/0fb0ee219e4342ddc62b446da435cbaf/fuse-mount",
+            "mnt_path": "/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/0fb0ee219e4342ddc62b446da435cbaf/fuse-mount",
+            "fs_path": "/csi-stability/e4-20261217-104955/e4-00/vol",
+            "starttime": "119000101",
+            "identity": "1950:119000101"
+          }
+        ],
+        "mount_id": "3729",
+        "cleanup_state_consistent": true
+      }
+    },
+    {
+      "case": "E4-01",
+      "title": "embedded worker 单次重启",
+      "mode": "E",
+      "method": "集群集成(embedded)",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "baseline V1/P1 running with writable volume and state entry",
+          "ok": true,
+          "defect": true,
+          "detail": "{'bound': True, 'running': True, 'base_write': True, 'handle': '8e9746a4@/csi-stability/e4-20261217-104955/e4-01/vol@pvc-fc4dc729-d621-4f0d-94a3-cf67d2283ad3', 'mnt': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/0da7e232661e60b463fd13ea384468a4/fuse-mount'}"
+        },
+        {
+          "name": "backend fault injection and recovery commands completed",
+          "ok": true,
+          "defect": true,
+          "detail": "{'worker': {'rc': 0, 'out': '', 'err': ''}, 'worker_start': {'rc': 0, 'out': '', 'err': ''}}"
+        },
+        {
+          "name": "backend components healthy after injection",
+          "ok": true,
+          "defect": true,
+          "detail": "{'ok': True, 'elapsed': 0.01, 'states': {'worker': {'service': 'worker', 'container': 'curvine-worker', 'port': 8997, 'exists': True, 'running': True, 'status': 'running', 'started_at': '2026-12-17T02:50:42.248562287Z', 'restart_count': 0, 'error': ''}}}"
+        },
+        {
+          "name": "backend transient: existing Pod not recreated",
+          "ok": true,
+          "defect": true,
+          "detail": "{'before': {'name': 'pod-v1', 'uid': 'b585ef8d-eae7-4dc9-ae1e-478eb579c7da', 'created': '2026-12-17T02:50:37Z', 'phase': 'Running', 'container_id': 'ab2cfaa09edec891983ef54fc923a115fbc8f0c165ff5c125d424e2f1cfb1313', 'restart_count': 0}, 'after': {'name': 'pod-v1', 'uid': 'b585ef8d-eae7-4dc9-ae1e-478eb579c7da', 'created': '2026-12-17T02:50:37Z', 'phase': 'Running', 'container_id': 'ab2cfaa09edec891983ef54fc923a115fbc8f0c165ff5c125d424e2f1cfb1313', 'restart_count': 0}}"
+        },
+        {
+          "name": "existing Pod I/O recovers within T_recover after backend healthy",
+          "ok": true,
+          "defect": true,
+          "detail": "{'ok': True, 'read': {'ok': True, 'rc': 0, 'out': 'e4-01-baseline', 'err': '', 'errno': 'OK', 'elapsed': 0.079}, 'write_read': True, 'elapsed': 1.31}"
+        },
+        {
+          "name": "existing IO stream advances after recovery",
+          "ok": true,
+          "defect": true,
+          "detail": "{'ok': True, 'before': 'tick-1', 'after': 'tick-7', 'elapsed': 1.08, 'errors': \"sh: line 0: can't create /data/io-stream: I/O error\\nsh: line 0: can't create /data/io-stream: I/O error\\nsh: line 0: can't create /data/io-stream: I/O error\\nsh: line 0: can't create /data/io-stream: I/O error\\nsh: line 0: can't create /data/io-stream: I/O error\", 'error_classes': {'EIO': 5}}"
+        },
+        {
+          "name": "FUSE alive path: PID identity and mount ID preserved",
+          "ok": true,
+          "defect": true,
+          "detail": "{'pids0': ['2082:119002948'], 'pids_now': ['2082:119002948'], 'mount': ['3729', '3729']}"
+        },
+        {
+          "name": "no duplicate FUSE/mount/state; Secret/state consistent",
+          "ok": true,
+          "defect": true,
+          "detail": "{'issues': [], 'secret_exists': True, 'entries': [{'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/0da7e232661e60b463fd13ea384468a4/fuse-mount', 'fs-path': '/csi-stability/e4-20261217-104955/e4-01/vol', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 2082, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/e4-20261217-104955/e4-01/vol@pvc-fc4dc729-d621-4f0d-94a3-cf67d2283ad3']}], 'procs': ['root        2082       1  0 02:50 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/e4-20261217-104955/e4-01/vol --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/0da7e232661e60b463fd13ea384468a4/fuse-mount'], 'mnt_paths': ['/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/0da7e232661e60b463fd13ea384468a4/fuse-mount'], 'mountinfo': {'/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/0da7e232661e60b463fd13ea384468a4/fuse-mount': [{'id': '3729', 'parent': '30', 'dev': '0:84', 'major': '0', 'minor': '84', 'root': '/', 'mnt': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/0da7e232661e60b463fd13ea384468a4/fuse-mount', 'opts': 'rw,relatime', 'fstype': 'fuse.curvinefs', 'source': 'curvinefs', 'super_opts': 'rw,user_id=0,group_id=0,default_permissions,allow_other', 'raw': '3729 30 0:84 / /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/0da7e232661e60b463fd13ea384468a4/fuse-mount rw,relatime shared:1076 - fuse.curvinefs curvinefs rw,user_id=0,group_id=0,default_permissions,allow_other'}]}}"
+        }
+      ],
+      "notes": [
+        "duration=25.0s"
+      ],
+      "metrics": {
+        "baseline_fuse_identities": [
+          "2082:119002948"
+        ],
+        "baseline_mount_id": "3729",
+        "fuse_alive_after_outage": true,
+        "connection_dead_after_outage": false,
+        "restage_triggered": false,
+        "pod_recreated": false,
+        "errno_counts": {
+          "EIO": 2
+        },
+        "timings": {
+          "fault_to_backend_healthy": 3.26,
+          "backend_to_recovered": 2.225,
+          "recreate_to_recovered": null,
+          "fault_to_recovered": 5.485
+        },
+        "old_fuse_identities": [
+          "2082:119002948"
+        ],
+        "new_fuse_identities": [
+          "2082:119002948"
+        ]
+      },
+      "timeline": [
+        {
+          "at": "2026-12-17T10:50:40+0800",
+          "elapsed": 0.0,
+          "event": "fault_start",
+          "services": [
+            "worker"
+          ],
+          "style": "stop"
+        },
+        {
+          "at": "2026-12-17T10:50:43+0800",
+          "elapsed": 3.26,
+          "event": "backend_healthy",
+          "ok": true
+        },
+        {
+          "at": "2026-12-17T10:50:45+0800",
+          "elapsed": 5.485,
+          "event": "recovered",
+          "via": "same_pod"
+        }
+      ]
+    },
+    {
+      "case": "E4-02",
+      "title": "embedded master 单次重启",
+      "mode": "E",
+      "method": "集群集成(embedded)",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "baseline V1/P1 running with writable volume and state entry",
+          "ok": true,
+          "defect": true,
+          "detail": "{'bound': True, 'running': True, 'base_write': True, 'handle': '8e9746a4@/csi-stability/e4-20261217-104955/e4-02/vol@pvc-a817c560-e463-49c8-813b-437270f13cf1', 'mnt': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/de98532235d910810b157e0c0014a5d3/fuse-mount'}"
+        },
+        {
+          "name": "backend fault injection and recovery commands completed",
+          "ok": true,
+          "defect": true,
+          "detail": "{'master': {'rc': 0, 'out': '', 'err': ''}}"
+        },
+        {
+          "name": "backend components healthy after injection",
+          "ok": true,
+          "defect": true,
+          "detail": "{'ok': True, 'elapsed': 0.01, 'states': {'master': {'service': 'master', 'container': 'curvine-master', 'port': 8995, 'exists': True, 'running': True, 'status': 'running', 'started_at': '2026-12-17T02:51:16.586830982Z', 'restart_count': 0, 'error': ''}}}"
+        },
+        {
+          "name": "backend transient: existing Pod not recreated",
+          "ok": true,
+          "defect": true,
+          "detail": "{'before': {'name': 'pod-v1', 'uid': '43155bc0-82ec-43e0-8fcd-4b5e788f9d03', 'created': '2026-12-17T02:51:14Z', 'phase': 'Running', 'container_id': 'e5d862999479379ef0ad27b2a4845c7dd88d4267d046a7529de16bb1bc1a1545', 'restart_count': 0}, 'after': {'name': 'pod-v1', 'uid': '43155bc0-82ec-43e0-8fcd-4b5e788f9d03', 'created': '2026-12-17T02:51:14Z', 'phase': 'Running', 'container_id': 'e5d862999479379ef0ad27b2a4845c7dd88d4267d046a7529de16bb1bc1a1545', 'restart_count': 0}}"
+        },
+        {
+          "name": "existing Pod I/O recovers within T_recover after backend healthy",
+          "ok": true,
+          "defect": true,
+          "detail": "{'ok': True, 'read': {'ok': True, 'rc': 0, 'out': 'e4-02-baseline', 'err': '', 'errno': 'OK', 'elapsed': 0.079}, 'write_read': True, 'elapsed': 1.31}"
+        },
+        {
+          "name": "existing IO stream advances after recovery",
+          "ok": true,
+          "defect": true,
+          "detail": "{'ok': True, 'before': 'tick-1', 'after': 'tick-4', 'elapsed': 1.08, 'errors': \"sh: line 0: can't create /data/io-stream: I/O error\\nsh: line 0: can't create /data/io-stream: I/O error\", 'error_classes': {'EIO': 2}}"
+        },
+        {
+          "name": "FUSE alive path: PID identity and mount ID preserved",
+          "ok": true,
+          "defect": true,
+          "detail": "{'pids0': ['2229:119006593'], 'pids_now': ['2229:119006593'], 'mount': ['3696', '3696']}"
+        },
+        {
+          "name": "no duplicate FUSE/mount/state; Secret/state consistent",
+          "ok": true,
+          "defect": true,
+          "detail": "{'issues': [], 'secret_exists': True, 'entries': [{'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/de98532235d910810b157e0c0014a5d3/fuse-mount', 'fs-path': '/csi-stability/e4-20261217-104955/e4-02/vol', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 2229, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/e4-20261217-104955/e4-02/vol@pvc-a817c560-e463-49c8-813b-437270f13cf1']}], 'procs': ['root        2229       1  0 02:51 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/e4-20261217-104955/e4-02/vol --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/de98532235d910810b157e0c0014a5d3/fuse-mount'], 'mnt_paths': ['/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/de98532235d910810b157e0c0014a5d3/fuse-mount'], 'mountinfo': {'/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/de98532235d910810b157e0c0014a5d3/fuse-mount': [{'id': '3696', 'parent': '30', 'dev': '0:84', 'major': '0', 'minor': '84', 'root': '/', 'mnt': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/de98532235d910810b157e0c0014a5d3/fuse-mount', 'opts': 'rw,relatime', 'fstype': 'fuse.curvinefs', 'source': 'curvinefs', 'super_opts': 'rw,user_id=0,group_id=0,default_permissions,allow_other', 'raw': '3696 30 0:84 / /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/de98532235d910810b157e0c0014a5d3/fuse-mount rw,relatime shared:1076 - fuse.curvinefs curvinefs rw,user_id=0,group_id=0,default_permissions,allow_other'}]}}"
+        },
+        {
+          "name": "metadata path: new volume create/mount/write/read works after master restart",
+          "ok": true,
+          "defect": true,
+          "detail": "{'bound': True, 'running': True, 'write_ok': True, 'handle': '8e9746a4@/csi-stability/e4-20261217-104955/e4-02/meta@pvc-4de87f97-8d97-4b6c-9854-a0b8c6d2955d'}"
+        },
+        {
+          "name": "metadata path: new volume state/FUSE consistent",
+          "ok": true,
+          "defect": true,
+          "detail": "{'issues': [], 'secret_exists': True, 'entries': [{'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/241c9f3fd0c7283463197191ab16df7a/fuse-mount', 'fs-path': '/csi-stability/e4-20261217-104955/e4-02/meta', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 2369, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/e4-20261217-104955/e4-02/meta@pvc-4de87f97-8d97-4b6c-9854-a0b8c6d2955d']}], 'procs': ['root        2369       1  0 02:51 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/e4-20261217-104955/e4-02/meta --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/241c9f3fd0c7283463197191ab16df7a/fuse-mount'], 'mnt_paths': ['/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/241c9f3fd0c7283463197191ab16df7a/fuse-mount'], 'mountinfo': {'/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/241c9f3fd0c7283463197191ab16df7a/fuse-mount': [{'id': '6736', 'parent': '30', 'dev': '0:112', 'major': '0', 'minor': '112', 'root': '/', 'mnt': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/241c9f3fd0c7283463197191ab16df7a/fuse-mount', 'opts': 'rw,relatime', 'fstype': 'fuse.curvinefs', 'source': 'curvinefs', 'super_opts': 'rw,user_id=0,group_id=0,default_permissions,allow_other', 'raw': '6736 30 0:112 / /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/241c9f3fd0c7283463197191ab16df7a/fuse-mount rw,relatime shared:1522 - fuse.curvinefs curvinefs rw,user_id=0,group_id=0,default_permissions,allow_other'}]}}"
+        },
+        {
+          "name": "metadata path: delete volume removes PV",
+          "ok": true,
+          "defect": true,
+          "detail": "pvc-4de87f97-8d97-4b6c-9854-a0b8c6d2955d"
+        },
+        {
+          "name": "metadata path: no leftover FUSE/state after delete",
+          "ok": true,
+          "defect": true,
+          "detail": "{'secret_exists': True, 'entries': [], 'procs': [], 'mnt_paths': [], 'mountinfo': {}}"
+        }
+      ],
+      "notes": [
+        "duration=60.1s"
+      ],
+      "metrics": {
+        "baseline_fuse_identities": [
+          "2229:119006593"
+        ],
+        "baseline_mount_id": "3696",
+        "fuse_alive_after_outage": true,
+        "connection_dead_after_outage": false,
+        "restage_triggered": false,
+        "pod_recreated": false,
+        "errno_counts": {},
+        "timings": {
+          "fault_to_backend_healthy": 6.406,
+          "backend_to_recovered": 2.226,
+          "recreate_to_recovered": null,
+          "fault_to_recovered": 8.632
+        },
+        "old_fuse_identities": [
+          "2229:119006593"
+        ],
+        "new_fuse_identities": [
+          "2229:119006593"
+        ],
+        "metadata_volume_handle": "8e9746a4@/csi-stability/e4-20261217-104955/e4-02/meta@pvc-4de87f97-8d97-4b6c-9854-a0b8c6d2955d"
+      },
+      "timeline": [
+        {
+          "at": "2026-12-17T10:51:16+0800",
+          "elapsed": 0.0,
+          "event": "fault_start",
+          "services": [
+            "master"
+          ],
+          "style": "restart"
+        },
+        {
+          "at": "2026-12-17T10:51:22+0800",
+          "elapsed": 6.406,
+          "event": "backend_healthy",
+          "ok": true
+        },
+        {
+          "at": "2026-12-17T10:51:25+0800",
+          "elapsed": 8.632,
+          "event": "recovered",
+          "via": "same_pod"
+        }
+      ]
+    },
+    {
+      "case": "E4-03",
+      "title": "embedded master+worker 同时中断与恢复",
+      "mode": "E",
+      "method": "集群集成(embedded)",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "baseline V1/P1 running with writable volume and state entry",
+          "ok": true,
+          "defect": true,
+          "detail": "{'bound': True, 'running': True, 'base_write': True, 'handle': '8e9746a4@/csi-stability/e4-20261217-104955/e4-03/vol@pvc-2460e958-914b-4027-8e52-745f7f88591f', 'mnt': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/ebcc734f7bca4b01b4a847fa2191e304/fuse-mount'}"
+        },
+        {
+          "name": "backend fault injection and recovery commands completed",
+          "ok": true,
+          "defect": true,
+          "detail": "{'master': {'rc': 0, 'out': '', 'err': ''}, 'worker': {'rc': 0, 'out': '', 'err': ''}, 'master_start': {'rc': 0, 'out': '', 'err': ''}, 'worker_start': {'rc': 0, 'out': '', 'err': ''}}"
+        },
+        {
+          "name": "backend components healthy after injection",
+          "ok": true,
+          "defect": true,
+          "detail": "{'ok': True, 'elapsed': 0.02, 'states': {'master': {'service': 'master', 'container': 'curvine-master', 'port': 8995, 'exists': True, 'running': True, 'status': 'running', 'started_at': '2026-12-17T02:52:37.937942074Z', 'restart_count': 0, 'error': ''}, 'worker': {'service': 'worker', 'container': 'curvine-worker', 'port': 8997, 'exists': True, 'running': True, 'status': 'running', 'started_at': '2026-12-17T02:52:47.360116008Z', 'restart_count': 0, 'error': ''}}}"
+        },
+        {
+          "name": "backend transient: existing Pod not recreated",
+          "ok": true,
+          "defect": true,
+          "detail": "{'before': {'name': 'pod-v1', 'uid': '2ae0d995-1b55-4ec6-b4a3-ccc784b425ee', 'created': '2026-12-17T02:52:20Z', 'phase': 'Running', 'container_id': '4326c40fb98755a7a6e4ae2ef00ffa9a30ba74d955d4325a5f0297db38436ece', 'restart_count': 0}, 'after': {'name': 'pod-v1', 'uid': '2ae0d995-1b55-4ec6-b4a3-ccc784b425ee', 'created': '2026-12-17T02:52:20Z', 'phase': 'Running', 'container_id': '4326c40fb98755a7a6e4ae2ef00ffa9a30ba74d955d4325a5f0297db38436ece', 'restart_count': 0}}"
+        },
+        {
+          "name": "existing Pod I/O recovers within T_recover after backend healthy",
+          "ok": true,
+          "defect": true,
+          "detail": "{'ok': True, 'read': {'ok': True, 'rc': 0, 'out': 'e4-03-baseline', 'err': '', 'errno': 'OK', 'elapsed': 0.081}, 'write_read': True, 'elapsed': 1.31}"
+        },
+        {
+          "name": "existing IO stream advances after recovery",
+          "ok": true,
+          "defect": true,
+          "detail": "{'ok': True, 'before': 'tick-5', 'after': 'tick-6', 'elapsed': 1.08, 'errors': \"sh: line 0: can't create /data/io-stream: I/O error\\nsh: line 0: can't create /data/io-stream: I/O error\\nsh: line 0: can't create /data/io-stream: I/O error\", 'error_classes': {'EIO': 3}}"
+        },
+        {
+          "name": "FUSE alive path: PID identity and mount ID preserved",
+          "ok": true,
+          "defect": true,
+          "detail": "{'pids0': ['2501:119013203'], 'pids_now': ['2501:119013203'], 'mount': ['3692', '3692']}"
+        },
+        {
+          "name": "no duplicate FUSE/mount/state; Secret/state consistent",
+          "ok": true,
+          "defect": true,
+          "detail": "{'issues': [], 'secret_exists': True, 'entries': [{'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/ebcc734f7bca4b01b4a847fa2191e304/fuse-mount', 'fs-path': '/csi-stability/e4-20261217-104955/e4-03/vol', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 2501, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/e4-20261217-104955/e4-03/vol@pvc-2460e958-914b-4027-8e52-745f7f88591f']}], 'procs': ['root        2501       1  0 02:52 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/e4-20261217-104955/e4-03/vol --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/ebcc734f7bca4b01b4a847fa2191e304/fuse-mount'], 'mnt_paths': ['/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/ebcc734f7bca4b01b4a847fa2191e304/fuse-mount'], 'mountinfo': {'/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/ebcc734f7bca4b01b4a847fa2191e304/fuse-mount': [{'id': '3692', 'parent': '30', 'dev': '0:84', 'major': '0', 'minor': '84', 'root': '/', 'mnt': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/ebcc734f7bca4b01b4a847fa2191e304/fuse-mount', 'opts': 'rw,relatime', 'fstype': 'fuse.curvinefs', 'source': 'curvinefs', 'super_opts': 'rw,user_id=0,group_id=0,default_permissions,allow_other', 'raw': '3692 30 0:84 / /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/ebcc734f7bca4b01b4a847fa2191e304/fuse-mount rw,relatime shared:1076 - fuse.curvinefs curvinefs rw,user_id=0,group_id=0,default_permissions,allow_other'}]}}"
+        }
+      ],
+      "notes": [
+        "duration=47.5s"
+      ],
+      "metrics": {
+        "baseline_fuse_identities": [
+          "2501:119013203"
+        ],
+        "baseline_mount_id": "3692",
+        "fuse_alive_after_outage": true,
+        "connection_dead_after_outage": false,
+        "restage_triggered": false,
+        "pod_recreated": false,
+        "errno_counts": {
+          "ETIMEDOUT": 1
+        },
+        "timings": {
+          "fault_to_backend_healthy": 25.743,
+          "backend_to_recovered": 2.219,
+          "recreate_to_recovered": null,
+          "fault_to_recovered": 27.962
+        },
+        "old_fuse_identities": [
+          "2501:119013203"
+        ],
+        "new_fuse_identities": [
+          "2501:119013203"
+        ]
+      },
+      "timeline": [
+        {
+          "at": "2026-12-17T10:52:22+0800",
+          "elapsed": 0.0,
+          "event": "fault_start",
+          "services": [
+            "master",
+            "worker"
+          ],
+          "style": "kill"
+        },
+        {
+          "at": "2026-12-17T10:52:48+0800",
+          "elapsed": 25.743,
+          "event": "backend_healthy",
+          "ok": true
+        },
+        {
+          "at": "2026-12-17T10:52:50+0800",
+          "elapsed": 27.962,
+          "event": "recovered",
+          "via": "same_pod"
+        }
+      ]
+    },
+    {
+      "case": "E4-04",
+      "title": "后端重启期间卷生命周期并发",
+      "mode": "E",
+      "method": "集群集成(embedded)",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "baseline V1/P1 running before concurrent lifecycle churn",
+          "ok": true,
+          "defect": true,
+          "detail": "{'bound': True, 'running': True, 'base_write': True, 'handle': '8e9746a4@/csi-stability/e4-20261217-104955/e4-04/vol@pvc-8ee1b67c-1723-4e82-a2ac-c32122466b89'}"
+        },
+        {
+          "name": "backend restart during churn executed and worker recovered",
+          "ok": true,
+          "defect": true,
+          "detail": "{'stop_rc': 0, 'start_rc': 0, 'ready': {'ok': True, 'elapsed': 0.02, 'states': {'worker': {'service': 'worker', 'container': 'curvine-worker', 'port': 8997, 'exists': True, 'running': True, 'status': 'running', 'started_at': '2026-12-17T02:53:26.14002569Z', 'restart_count': 0, 'error': ''}}}}"
+        },
+        {
+          "name": "churn lifecycle has no permanent Pending/Terminating or hard errors",
+          "ok": true,
+          "defect": true,
+          "detail": "{'count': 1, 'permanent_errors': [], 'transient_sample': ['ch-p-0: rw failed']}"
+        },
+        {
+          "name": "baseline Pod not recreated while FUSE stayed alive",
+          "ok": true,
+          "defect": true,
+          "detail": "{'before': {'name': 'pod-v1', 'uid': 'f3c48322-4bbb-45fc-a634-32d9bce6c37f', 'created': '2026-12-17T02:53:19Z', 'phase': 'Running', 'container_id': 'ef0c8a82af6a8ec6b21d72241426fe061987e8d44c963b1cd7fdc0ca6261de35', 'restart_count': 0}, 'after': {'name': 'pod-v1', 'uid': 'f3c48322-4bbb-45fc-a634-32d9bce6c37f', 'created': '2026-12-17T02:53:19Z', 'phase': 'Running', 'container_id': 'ef0c8a82af6a8ec6b21d72241426fe061987e8d44c963b1cd7fdc0ca6261de35', 'restart_count': 0}}"
+        },
+        {
+          "name": "baseline volume readable/writable after churn recovery",
+          "ok": true,
+          "defect": true,
+          "detail": "{'ok': True, 'read': {'ok': True, 'rc': 0, 'out': 'e4-04-baseline', 'err': '', 'errno': 'OK', 'elapsed': 0.077}, 'write_read': True, 'elapsed': 0.23}"
+        },
+        {
+          "name": "baseline FUSE/mount/state consistent after churn",
+          "ok": true,
+          "defect": true,
+          "detail": "{'issues': [], 'secret_exists': True, 'entries': [{'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/3a1481cb9929273ba4e14f0b527bb7e6/fuse-mount', 'fs-path': '/csi-stability/e4-20261217-104955/e4-04/vol', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 2647, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/e4-20261217-104955/e4-04/vol@pvc-8ee1b67c-1723-4e82-a2ac-c32122466b89']}], 'procs': ['root        2647       1  0 02:53 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/e4-20261217-104955/e4-04/vol --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/3a1481cb9929273ba4e14f0b527bb7e6/fuse-mount'], 'mnt_paths': ['/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/3a1481cb9929273ba4e14f0b527bb7e6/fuse-mount'], 'mountinfo': {'/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/3a1481cb9929273ba4e14f0b527bb7e6/fuse-mount': [{'id': '2965', 'parent': '30', 'dev': '0:84', 'major': '0', 'minor': '84', 'root': '/', 'mnt': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/3a1481cb9929273ba4e14f0b527bb7e6/fuse-mount', 'opts': 'rw,relatime', 'fstype': 'fuse.curvinefs', 'source': 'curvinefs', 'super_opts': 'rw,user_id=0,group_id=0,default_permissions,allow_other', 'raw': '2965 30 0:84 / /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/3a1481cb9929273ba4e14f0b527bb7e6/fuse-mount rw,relatime shared:1076 - fuse.curvinefs curvinefs rw,user_id=0,group_id=0,default_permissions,allow_other'}]}}"
+        },
+        {
+          "name": "no residual churn PVCs after convergence",
+          "ok": true,
+          "defect": true,
+          "detail": "{'leftover': []}"
+        },
+        {
+          "name": "no residual churn handles/FUSE/state on shared fs-path",
+          "ok": true,
+          "defect": true,
+          "detail": "{'leftover_handles': [], 'secret_exists': True, 'entries': [{'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/3a1481cb9929273ba4e14f0b527bb7e6/fuse-mount', 'fs-path': '/csi-stability/e4-20261217-104955/e4-04/vol', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 2647, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/e4-20261217-104955/e4-04/vol@pvc-8ee1b67c-1723-4e82-a2ac-c32122466b89']}], 'procs': ['root        2647       1  0 02:53 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/e4-20261217-104955/e4-04/vol --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/3a1481cb9929273ba4e14f0b527bb7e6/fuse-mount'], 'mnt_paths': ['/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/3a1481cb9929273ba4e14f0b527bb7e6/fuse-mount'], 'mountinfo': {'/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/3a1481cb9929273ba4e14f0b527bb7e6/fuse-mount': [{'id': '2965', 'parent': '30', 'dev': '0:84', 'major': '0', 'minor': '84', 'root': '/', 'mnt': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/3a1481cb9929273ba4e14f0b527bb7e6/fuse-mount', 'opts': 'rw,relatime', 'fstype': 'fuse.curvinefs', 'source': 'curvinefs', 'super_opts': 'rw,user_id=0,group_id=0,default_permissions,allow_other', 'raw': '2965 30 0:84 / /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/3a1481cb9929273ba4e14f0b527bb7e6/fuse-mount rw,relatime shared:1076 - fuse.curvinefs curvinefs rw,user_id=0,group_id=0,default_permissions,allow_other'}]}}"
+        }
+      ],
+      "notes": [
+        "duration=41.7s"
+      ],
+      "metrics": {
+        "churn_count": 1,
+        "churn_permanent_errors": 0,
+        "churn_transient_errors": 1,
+        "pod_recreated": false,
+        "timings": {
+          "fault_to_backend_healthy": 3.311,
+          "backend_to_recovered": null,
+          "recreate_to_recovered": null,
+          "fault_to_recovered": null
+        }
+      },
+      "timeline": [
+        {
+          "at": "2026-12-17T10:53:23+0800",
+          "elapsed": 0.0,
+          "event": "fault_start",
+          "services": [
+            "worker"
+          ],
+          "style": "stop"
+        },
+        {
+          "at": "2026-12-17T10:53:27+0800",
+          "elapsed": 3.311,
+          "event": "backend_healthy",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "case": "E4-05",
+      "title": "embedded FUSE connection abort/EIO 注入（存量卷）",
+      "mode": "E",
+      "method": "集群集成(embedded)",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "baseline V1/P1 running with writable volume",
+          "ok": true,
+          "defect": true,
+          "detail": "{'bound': True, 'running': True, 'base_write': True, 'handle': '8e9746a4@/csi-stability/e4-20261217-104955/e4-05/vol@pvc-604cc5c9-7cdd-41c5-82ae-c4aa6f0f5c5f'}"
+        },
+        {
+          "name": "FUSE connection minor resolvable from mountinfo",
+          "ok": true,
+          "defect": true,
+          "detail": "{'fs_path': '/csi-stability/e4-20261217-104955/e4-05/vol', 'mnt_path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/ae4acf9d7bb1011c22b4770d225b6887/fuse-mount', 'state_entry': {'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/ae4acf9d7bb1011c22b4770d225b6887/fuse-mount', 'fs-path': '/csi-stability/e4-20261217-104955/e4-05/vol', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 2787, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/e4-20261217-104955/e4-05/vol@pvc-604cc5c9-7cdd-41c5-82ae-c4aa6f0f5c5f']}, 'processes': ['root        2787       1  0 02:54 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/e4-20261217-104955/e4-05/vol --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/ae4acf9d7bb1011c22b4770d225b6887/fuse-mount'], 'process_identities': [{'pid': 2787, 'argv': '/opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/e4-20261217-104955/e4-05/vol --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/ae4acf9d7bb1011c22b4770d225b6887/fuse-mount', 'line': 'root        2787       1  0 02:54 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/e4-20261217-104955/e4-05/vol --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/ae4acf9d7bb1011c22b4770d225b6887/fuse-mount', 'mnt_path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/ae4acf9d7bb1011c22b4770d225b6887/fuse-mount', 'fs_path': '/csi-stability/e4-20261217-104955/e4-05/vol', 'starttime': '119023890', 'identity': '2787:119023890'}], 'mountinfo': [{'id': '2961', 'parent': '30', 'dev': '0:84', 'major': '0', 'minor': '84', 'root': '/', 'mnt': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/ae4acf9d7bb1011c22b4770d225b6887/fuse-mount', 'opts': 'rw,relatime', 'fstype': 'fuse.curvinefs', 'source': 'curvinefs', 'super_opts': 'rw,user_id=0,group_id=0,default_permissions,allow_other', 'raw': '2961 30 0:84 / /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/ae4acf9d7bb1011c22b4770d225b6887/fuse-mount rw,relatime shared:1076 - fuse.curvinefs curvinefs rw,user_id=0,group_id=0,default_permissions,allow_other'}], 'connection_id': 84, 'connection': {'id': 84, 'path': '/proc/1/root/sys/fs/fuse/connections/84', 'exists': True, 'attrs': {'abort': 'waiting=0', 'max_background': '1024', 'congestion_threshold': '768'}, 'raw': '__EXISTS__\\nabort=waiting=0\\nmax_background=1024\\ncongestion_threshold=768\\n\\ncat: read error: Invalid argument'}, 'secret_exists': True}"
+        },
+        {
+          "name": "FUSE connection sysfs directory exists before abort",
+          "ok": true,
+          "defect": true,
+          "detail": "{'id': 84, 'path': '/proc/1/root/sys/fs/fuse/connections/84', 'exists': True, 'attrs': {'abort': 'waiting=0', 'max_background': '1024', 'congestion_threshold': '768'}, 'raw': '__EXISTS__\\nabort=waiting=0\\nmax_background=1024\\ncongestion_threshold=768\\n\\ncat: read error: Invalid argument'}"
+        },
+        {
+          "name": "FUSE connection abort injected via privileged helper",
+          "ok": true,
+          "defect": true,
+          "detail": "aborted:/proc/1/root/sys/fs/fuse/connections/84"
+        },
+        {
+          "name": "B1: Pod recreation recovers volume after abort within T_recover",
+          "ok": true,
+          "defect": true,
+          "detail": "{'ok': True, 'old_pod': 'pod-v1', 'new_pod': 'pod-v1-r', 'running': True, 'running_elapsed': 1.34, 'elapsed': 1.57, 'read': {'ok': True, 'rc': 0, 'out': 'e4-05-baseline', 'err': '', 'errno': 'OK', 'elapsed': 0.076}, 'read_ok': True, 'write_read': True}"
+        },
+        {
+          "name": "B1: confirmed data intact and writable after Pod recreation",
+          "ok": true,
+          "defect": true,
+          "detail": "{'recreate': {'ok': True, 'old_pod': 'pod-v1', 'new_pod': 'pod-v1-r', 'running': True, 'running_elapsed': 1.34, 'elapsed': 1.57, 'read': {'ok': True, 'rc': 0, 'out': 'e4-05-baseline', 'err': '', 'errno': 'OK', 'elapsed': 0.076}, 'read_ok': True, 'write_read': True}, 'io': {'ok': True, 'read': {'ok': True, 'rc': 0, 'out': 'e4-05-baseline', 'err': '', 'errno': 'OK', 'elapsed': 0.074}, 'write_read': True, 'elapsed': 0.22}}"
+        },
+        {
+          "name": "no duplicate FUSE/mount/state after abort recovery",
+          "ok": true,
+          "defect": true,
+          "detail": "{'issues': [], 'secret_exists': True, 'entries': [{'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/ae4acf9d7bb1011c22b4770d225b6887/fuse-mount', 'fs-path': '/csi-stability/e4-20261217-104955/e4-05/vol', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 2895, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/e4-20261217-104955/e4-05/vol@pvc-604cc5c9-7cdd-41c5-82ae-c4aa6f0f5c5f']}], 'procs': ['root        2895       1  1 02:54 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/e4-20261217-104955/e4-05/vol --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/ae4acf9d7bb1011c22b4770d225b6887/fuse-mount'], 'mnt_paths': ['/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/ae4acf9d7bb1011c22b4770d225b6887/fuse-mount'], 'mountinfo': {'/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/ae4acf9d7bb1011c22b4770d225b6887/fuse-mount': [{'id': '2961', 'parent': '30', 'dev': '0:111', 'major': '0', 'minor': '111', 'root': '/', 'mnt': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/ae4acf9d7bb1011c22b4770d225b6887/fuse-mount', 'opts': 'rw,relatime', 'fstype': 'fuse.curvinefs', 'source': 'curvinefs', 'super_opts': 'rw,user_id=0,group_id=0,default_permissions,allow_other', 'raw': '2961 30 0:111 / /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/ae4acf9d7bb1011c22b4770d225b6887/fuse-mount rw,relatime shared:1077 - fuse.curvinefs curvinefs rw,user_id=0,group_id=0,default_permissions,allow_other'}]}}"
+        }
+      ],
+      "notes": [
+        "connection abort caused FUSE/connection death; B1 recovery allowed",
+        "duration=30.2s"
+      ],
+      "metrics": {
+        "connection_id": 84,
+        "fuse_alive_after_abort": false,
+        "connection_dead_after_abort": false,
+        "errno_counts_after_abort": {
+          "ENOTCONN": 2
+        },
+        "post_abort_liveness": {
+          "proc_count": 0,
+          "mount_count": 0,
+          "connection": null,
+          "probe_ok": false
+        },
+        "restage_triggered": true,
+        "pod_recreated": true,
+        "timings": {
+          "fault_to_backend_healthy": null,
+          "backend_to_recovered": null,
+          "recreate_to_recovered": 1.569,
+          "fault_to_recovered": 6.625
+        },
+        "old_fuse_identities": [
+          "2787:119023890"
+        ],
+        "new_fuse_identities": [
+          "2895:119024755"
+        ]
+      },
+      "timeline": [
+        {
+          "at": "2026-12-17T10:54:10+0800",
+          "elapsed": 0.828,
+          "event": "fault_start",
+          "fault": "fuse_connection_abort",
+          "connection_id": 84
+        },
+        {
+          "at": "2026-12-17T10:54:15+0800",
+          "elapsed": 5.883,
+          "event": "recreate_start",
+          "old_pod": "pod-v1",
+          "new_pod": "pod-v1-r"
+        },
+        {
+          "at": "2026-12-17T10:54:17+0800",
+          "elapsed": 7.452,
+          "event": "recovered",
+          "mode": "pod_recreate"
+        },
+        {
+          "at": "2026-12-17T10:54:17+0800",
+          "elapsed": 7.675,
+          "event": "recovered",
+          "via": "pod_recreate"
+        }
+      ],
+      "evidence": {
+        "abort_command": {
+          "rc": 0,
+          "out": "aborted:/proc/1/root/sys/fs/fuse/connections/84\n",
+          "err": ""
+        },
+        "post_abort_reads": [
+          {
+            "ok": false,
+            "rc": 1,
+            "out": "",
+            "err": "cat: can't open '/data/base.txt': Socket not connected\ncommand terminated with exit code 1",
+            "errno": "ENOTCONN",
+            "elapsed": 0.079
+          },
+          {
+            "ok": false,
+            "rc": 1,
+            "out": "",
+            "err": "cat: can't open '/data/base.txt': Socket not connected\ncommand terminated with exit code 1",
+            "errno": "ENOTCONN",
+            "elapsed": 0.085
+          }
+        ]
+      }
+    },
+    {
+      "case": "E4-06",
+      "title": "FUSE EIO/连接中止后新建/重建与清理",
+      "mode": "E",
+      "method": "集群集成(embedded)",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "baseline A volume running and writable",
+          "ok": true,
+          "defect": true,
+          "detail": "{'bound': True, 'running': True, 'base_write': True, 'handle': '8e9746a4@/csi-stability/e4-20261217-104955/e4-06/a@pvc-94e9d46e-12ef-49c2-a530-24bd4442510e'}"
+        },
+        {
+          "name": "FUSE connection minor resolvable from mountinfo",
+          "ok": true,
+          "defect": true,
+          "detail": "{'fs_path': '/csi-stability/e4-20261217-104955/e4-06/a', 'mnt_path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/86ab0951bd97834dd7c4fcc43fbdd373/fuse-mount', 'state_entry': {'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/86ab0951bd97834dd7c4fcc43fbdd373/fuse-mount', 'fs-path': '/csi-stability/e4-20261217-104955/e4-06/a', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 3021, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/e4-20261217-104955/e4-06/a@pvc-94e9d46e-12ef-49c2-a530-24bd4442510e']}, 'processes': ['root        3021       1  1 02:54 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/e4-20261217-104955/e4-06/a --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/86ab0951bd97834dd7c4fcc43fbdd373/fuse-mount'], 'process_identities': [{'pid': 3021, 'argv': '/opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/e4-20261217-104955/e4-06/a --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/86ab0951bd97834dd7c4fcc43fbdd373/fuse-mount', 'line': 'root        3021       1  0 02:54 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/e4-20261217-104955/e4-06/a --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/86ab0951bd97834dd7c4fcc43fbdd373/fuse-mount', 'mnt_path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/86ab0951bd97834dd7c4fcc43fbdd373/fuse-mount', 'fs_path': '/csi-stability/e4-20261217-104955/e4-06/a', 'starttime': '119027521', 'identity': '3021:119027521'}], 'mountinfo': [{'id': '2961', 'parent': '30', 'dev': '0:84', 'major': '0', 'minor': '84', 'root': '/', 'mnt': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/86ab0951bd97834dd7c4fcc43fbdd373/fuse-mount', 'opts': 'rw,relatime', 'fstype': 'fuse.curvinefs', 'source': 'curvinefs', 'super_opts': 'rw,user_id=0,group_id=0,default_permissions,allow_other', 'raw': '2961 30 0:84 / /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/86ab0951bd97834dd7c4fcc43fbdd373/fuse-mount rw,relatime shared:1076 - fuse.curvinefs curvinefs rw,user_id=0,group_id=0,default_permissions,allow_other'}], 'connection_id': 84, 'connection': {'id': 84, 'path': '/proc/1/root/sys/fs/fuse/connections/84', 'exists': True, 'attrs': {'abort': 'waiting=0', 'max_background': '1024', 'congestion_threshold': '768'}, 'raw': '__EXISTS__\\nabort=waiting=0\\nmax_background=1024\\ncongestion_threshold=768\\n\\ncat: read error: Invalid argument'}, 'secret_exists': True}"
+        },
+        {
+          "name": "FUSE connection sysfs directory exists before abort",
+          "ok": true,
+          "defect": true,
+          "detail": "{'id': 84, 'path': '/proc/1/root/sys/fs/fuse/connections/84', 'exists': True, 'attrs': {'abort': 'waiting=0', 'max_background': '1024', 'congestion_threshold': '768'}, 'raw': '__EXISTS__\\nabort=waiting=0\\nmax_background=1024\\ncongestion_threshold=768\\n\\ncat: read error: Invalid argument'}"
+        },
+        {
+          "name": "FUSE connection abort injected via privileged helper",
+          "ok": true,
+          "defect": true,
+          "detail": "aborted:/proc/1/root/sys/fs/fuse/connections/84"
+        },
+        {
+          "name": "post-abort workload Pod recreation recovers A within T_recover",
+          "ok": true,
+          "defect": true,
+          "detail": "{'ok': True, 'old_pod': 'pod-a', 'new_pod': 'pod-a-r', 'running': True, 'running_elapsed': 1.38, 'elapsed': 1.64, 'read': {'ok': True, 'rc': 0, 'out': 'e4-06-a-base', 'err': '', 'errno': 'OK', 'elapsed': 0.095}, 'read_ok': True, 'write_read': True}"
+        },
+        {
+          "name": "A data intact after post-abort recreate",
+          "ok": true,
+          "defect": true,
+          "detail": "{'ok': True, 'old_pod': 'pod-a', 'new_pod': 'pod-a-r', 'running': True, 'running_elapsed': 1.38, 'elapsed': 1.64, 'read': {'ok': True, 'rc': 0, 'out': 'e4-06-a-base', 'err': '', 'errno': 'OK', 'elapsed': 0.095}, 'read_ok': True, 'write_read': True}"
+        },
+        {
+          "name": "A state/FUSE consistent after post-abort recreate",
+          "ok": true,
+          "defect": true,
+          "detail": "{'issues': [], 'secret_exists': True, 'entries': [{'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/86ab0951bd97834dd7c4fcc43fbdd373/fuse-mount', 'fs-path': '/csi-stability/e4-20261217-104955/e4-06/a', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 3105, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/e4-20261217-104955/e4-06/a@pvc-94e9d46e-12ef-49c2-a530-24bd4442510e']}], 'procs': ['root        3105       1  0 02:54 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/e4-20261217-104955/e4-06/a --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/86ab0951bd97834dd7c4fcc43fbdd373/fuse-mount'], 'mnt_paths': ['/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/86ab0951bd97834dd7c4fcc43fbdd373/fuse-mount'], 'mountinfo': {'/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/86ab0951bd97834dd7c4fcc43fbdd373/fuse-mount': [{'id': '2961', 'parent': '30', 'dev': '0:111', 'major': '0', 'minor': '111', 'root': '/', 'mnt': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/86ab0951bd97834dd7c4fcc43fbdd373/fuse-mount', 'opts': 'rw,relatime', 'fstype': 'fuse.curvinefs', 'source': 'curvinefs', 'super_opts': 'rw,user_id=0,group_id=0,default_permissions,allow_other', 'raw': '2961 30 0:111 / /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/86ab0951bd97834dd7c4fcc43fbdd373/fuse-mount rw,relatime shared:1077 - fuse.curvinefs curvinefs rw,user_id=0,group_id=0,default_permissions,allow_other'}]}}"
+        },
+        {
+          "name": "same mountKey new volume B mounts and writes",
+          "ok": true,
+          "defect": true,
+          "detail": "{'bound': True, 'running': True, 'write_ok': True, 'handle': '8e9746a4@/csi-stability/e4-20261217-104955/e4-06/a@pvc-edd6d5f2-6ac3-4fed-a254-3c4b3be230ae'}"
+        },
+        {
+          "name": "same mountKey share sees A base data and B data",
+          "ok": true,
+          "defect": true,
+          "detail": "{'a': {'ok': True, 'rc': 0, 'out': 'e4-06-a-base', 'err': '', 'errno': 'OK', 'elapsed': 0.079}, 'b': {'ok': True, 'rc': 0, 'out': 'e4-06-b-data', 'err': '', 'errno': 'OK', 'elapsed': 0.077}}"
+        },
+        {
+          "name": "same mountKey reuses single FUSE process and mount",
+          "ok": true,
+          "defect": true,
+          "detail": "{'pids': ['3105:119028286'], 'mountinfo': [{'id': '2961', 'parent': '30', 'dev': '0:111', 'major': '0', 'minor': '111', 'root': '/', 'mnt': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/86ab0951bd97834dd7c4fcc43fbdd373/fuse-mount', 'opts': 'rw,relatime', 'fstype': 'fuse.curvinefs', 'source': 'curvinefs', 'super_opts': 'rw,user_id=0,group_id=0,default_permissions,allow_other', 'raw': '2961 30 0:111 / /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/86ab0951bd97834dd7c4fcc43fbdd373/fuse-mount rw,relatime shared:1077 - fuse.curvinefs curvinefs rw,user_id=0,group_id=0,default_permissions,allow_other'}]}"
+        },
+        {
+          "name": "state entry tracks both A/B volumes with ref-count 2",
+          "ok": true,
+          "defect": true,
+          "detail": "{'entry': {'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/86ab0951bd97834dd7c4fcc43fbdd373/fuse-mount', 'fs-path': '/csi-stability/e4-20261217-104955/e4-06/a', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 3105, 'ref-count': 2, 'volumes': ['8e9746a4@/csi-stability/e4-20261217-104955/e4-06/a@pvc-94e9d46e-12ef-49c2-a530-24bd4442510e', '8e9746a4@/csi-stability/e4-20261217-104955/e4-06/a@pvc-edd6d5f2-6ac3-4fed-a254-3c4b3be230ae']}, 'handles': ['8e9746a4@/csi-stability/e4-20261217-104955/e4-06/a@pvc-94e9d46e-12ef-49c2-a530-24bd4442510e', '8e9746a4@/csi-stability/e4-20261217-104955/e4-06/a@pvc-edd6d5f2-6ac3-4fed-a254-3c4b3be230ae']}"
+        },
+        {
+          "name": "different mountKey new volume C mounts and writes",
+          "ok": true,
+          "defect": true,
+          "detail": "{'bound': True, 'running': True, 'write_ok': True, 'handle': '8e9746a4@/csi-stability/e4-20261217-104955/e4-06/c@pvc-631959ff-10f5-413e-bc18-826c7155fd5f'}"
+        },
+        {
+          "name": "different mountKey isolates C data from A/B",
+          "ok": true,
+          "defect": true,
+          "detail": "{'c': {'ok': True, 'rc': 0, 'out': 'e4-06-c-data', 'err': '', 'errno': 'OK', 'elapsed': 0.076}, 'b_in_c': {'ok': False, 'rc': 1, 'out': '', 'err': \"cat: can't open '/data/b.txt': No such file or directory\\ncommand terminated with exit code 1\", 'errno': 'ENOENT', 'elapsed': 0.079}}"
+        },
+        {
+          "name": "C has independent FUSE/mount/state",
+          "ok": true,
+          "defect": true,
+          "detail": "{'issues': [], 'secret_exists': True, 'entries': [{'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/7a525675cbb18a18099c85a35b4b38bf/fuse-mount', 'fs-path': '/csi-stability/e4-20261217-104955/e4-06/c', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 3181, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/e4-20261217-104955/e4-06/c@pvc-631959ff-10f5-413e-bc18-826c7155fd5f']}], 'procs': ['root        3181       1  0 02:55 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/e4-20261217-104955/e4-06/c --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/7a525675cbb18a18099c85a35b4b38bf/fuse-mount'], 'mnt_paths': ['/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/7a525675cbb18a18099c85a35b4b38bf/fuse-mount'], 'mountinfo': {'/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/7a525675cbb18a18099c85a35b4b38bf/fuse-mount': [{'id': '7862', 'parent': '30', 'dev': '0:128', 'major': '0', 'minor': '128', 'root': '/', 'mnt': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/7a525675cbb18a18099c85a35b4b38bf/fuse-mount', 'opts': 'rw,relatime', 'fstype': 'fuse.curvinefs', 'source': 'curvinefs', 'super_opts': 'rw,user_id=0,group_id=0,default_permissions,allow_other', 'raw': '7862 30 0:128 / /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/7a525675cbb18a18099c85a35b4b38bf/fuse-mount rw,relatime shared:1617 - fuse.curvinefs curvinefs rw,user_id=0,group_id=0,default_permissions,allow_other'}]}}"
+        },
+        {
+          "name": "C FUSE/mount/state fully cleaned after delete",
+          "ok": true,
+          "defect": true,
+          "detail": "{'secret_exists': True, 'entries': [], 'procs': [], 'mnt_paths': [], 'mountinfo': {}}"
+        },
+        {
+          "name": "after B delete, A state entry remains with ref-count 1",
+          "ok": true,
+          "defect": true,
+          "detail": "{'entry': {'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/86ab0951bd97834dd7c4fcc43fbdd373/fuse-mount', 'fs-path': '/csi-stability/e4-20261217-104955/e4-06/a', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 3105, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/e4-20261217-104955/e4-06/a@pvc-94e9d46e-12ef-49c2-a530-24bd4442510e']}, 'wait_report': {'secret_exists': True, 'entries': [{'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/86ab0951bd97834dd7c4fcc43fbdd373/fuse-mount', 'fs-path': '/csi-stability/e4-20261217-104955/e4-06/a', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 3105, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/e4-20261217-104955/e4-06/a@pvc-94e9d46e-12ef-49c2-a530-24bd4442510e']}], 'procs': ['root        3105       1  0 02:54 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/e4-20261217-104955/e4-06/a --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/86ab0951bd97834dd7c4fcc43fbdd373/fuse-mount'], 'mnt_paths': ['/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/86ab0951bd97834dd7c4fcc43fbdd373/fuse-mount'], 'mountinfo': {'/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/86ab0951bd97834dd7c4fcc43fbdd373/fuse-mount': [{'id': '2961', 'parent': '30', 'dev': '0:111', 'major': '0', 'minor': '111', 'root': '/', 'mnt': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/86ab0951bd97834dd7c4fcc43fbdd373/fuse-mount', 'opts': 'rw,relatime', 'fstype': 'fuse.curvinefs', 'source': 'curvinefs', 'super_opts': 'rw,user_id=0,group_id=0,default_permissions,allow_other', 'raw': '2961 30 0:111 / /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/86ab0951bd97834dd7c4fcc43fbdd373/fuse-mount rw,relatime shared:1077 - fuse.curvinefs curvinefs rw,user_id=0,group_id=0,default_permissions,allow_other'}]}}}"
+        },
+        {
+          "name": "A remains readable after B/C cleanup",
+          "ok": true,
+          "defect": true,
+          "detail": "{'ok': True, 'rc': 0, 'out': 'e4-06-a-base', 'err': '', 'errno': 'OK', 'elapsed': 0.078}"
+        },
+        {
+          "name": "A state/FUSE consistent after B/C cleanup",
+          "ok": true,
+          "defect": true,
+          "detail": "{'issues': [], 'secret_exists': True, 'entries': [{'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/86ab0951bd97834dd7c4fcc43fbdd373/fuse-mount', 'fs-path': '/csi-stability/e4-20261217-104955/e4-06/a', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 3105, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/e4-20261217-104955/e4-06/a@pvc-94e9d46e-12ef-49c2-a530-24bd4442510e']}], 'procs': ['root        3105       1  0 02:54 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/e4-20261217-104955/e4-06/a --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/86ab0951bd97834dd7c4fcc43fbdd373/fuse-mount'], 'mnt_paths': ['/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/86ab0951bd97834dd7c4fcc43fbdd373/fuse-mount'], 'mountinfo': {'/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/86ab0951bd97834dd7c4fcc43fbdd373/fuse-mount': [{'id': '2961', 'parent': '30', 'dev': '0:111', 'major': '0', 'minor': '111', 'root': '/', 'mnt': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/86ab0951bd97834dd7c4fcc43fbdd373/fuse-mount', 'opts': 'rw,relatime', 'fstype': 'fuse.curvinefs', 'source': 'curvinefs', 'super_opts': 'rw,user_id=0,group_id=0,default_permissions,allow_other', 'raw': '2961 30 0:111 / /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/86ab0951bd97834dd7c4fcc43fbdd373/fuse-mount rw,relatime shared:1077 - fuse.curvinefs curvinefs rw,user_id=0,group_id=0,default_permissions,allow_other'}]}}"
+        }
+      ],
+      "notes": [
+        "duration=61.6s"
+      ],
+      "metrics": {
+        "connection_id": 84,
+        "fuse_alive_after_abort": false,
+        "connection_dead_after_abort": false,
+        "errno_counts_after_abort": {
+          "ENOTCONN": 2
+        },
+        "post_abort_liveness": {
+          "proc_count": 0,
+          "mount_count": 0,
+          "connection": null,
+          "probe_ok": false
+        },
+        "pod_recreated_by_test_recreate": true
+      },
+      "timeline": [
+        {
+          "at": "2026-12-17T10:54:45+0800",
+          "elapsed": 0.821,
+          "event": "fault_start",
+          "fault": "fuse_connection_abort",
+          "connection_id": 84
+        },
+        {
+          "at": "2026-12-17T10:54:50+0800",
+          "elapsed": 5.82,
+          "event": "recreate_start",
+          "old_pod": "pod-a",
+          "new_pod": "pod-a-r"
+        },
+        {
+          "at": "2026-12-17T10:54:52+0800",
+          "elapsed": 7.455,
+          "event": "recovered",
+          "mode": "pod_recreate"
+        }
+      ],
+      "evidence": {
+        "abort_command": {
+          "rc": 0,
+          "out": "aborted:/proc/1/root/sys/fs/fuse/connections/84\n",
+          "err": ""
+        },
+        "post_abort_reads": [
+          {
+            "ok": false,
+            "rc": 1,
+            "out": "",
+            "err": "cat: can't open '/data/base.txt': Socket not connected\ncommand terminated with exit code 1",
+            "errno": "ENOTCONN",
+            "elapsed": 0.082
+          },
+          {
+            "ok": false,
+            "rc": 1,
+            "out": "",
+            "err": "cat: can't open '/data/base.txt': Socket not connected\ncommand terminated with exit code 1",
+            "errno": "ENOTCONN",
+            "elapsed": 0.079
+          }
+        ]
+      }
+    },
+    {
+      "case": "E4-07",
+      "title": "后端中断 + FUSE SIGUSR1 热重启组合（D1）",
+      "mode": "E",
+      "method": "集群集成(embedded)",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "baseline V1/P1 running with writable volume",
+          "ok": true,
+          "defect": true,
+          "detail": "{'bound': True, 'running': True, 'base_write': True, 'handle': '8e9746a4@/csi-stability/e4-20261217-104955/e4-07/vol@pvc-9bb1291d-4105-4b03-ba83-b98359b7167e'}"
+        },
+        {
+          "name": "backend restart window completed around hot restart",
+          "ok": true,
+          "defect": true,
+          "detail": "{'stop_rc': 0, 'start_rc': 0, 'ready': {'ok': True, 'elapsed': 0.01, 'states': {'worker': {'service': 'worker', 'container': 'curvine-worker', 'port': 8997, 'exists': True, 'running': True, 'status': 'running', 'started_at': '2026-12-17T02:55:56.437782075Z', 'restart_count': 0, 'error': ''}}}}"
+        },
+        {
+          "name": "normal hot restart: existing Pod not recreated",
+          "ok": true,
+          "defect": true,
+          "detail": "{'before': {'name': 'pod-v1', 'uid': '6b8392a9-918b-4dda-a6e3-cebbbfa36458', 'created': '2026-12-17T02:55:51Z', 'phase': 'Running', 'container_id': '1603b6847a015bb43e4b4d3fc279fd505037e0e2c3f143a4bd89aa39a1fdb7b8', 'restart_count': 0}, 'after': {'name': 'pod-v1', 'uid': '6b8392a9-918b-4dda-a6e3-cebbbfa36458', 'created': '2026-12-17T02:55:51Z', 'phase': 'Running', 'container_id': '1603b6847a015bb43e4b4d3fc279fd505037e0e2c3f143a4bd89aa39a1fdb7b8', 'restart_count': 0}}"
+        },
+        {
+          "name": "normal hot restart: same mount ID preserved without restage",
+          "ok": true,
+          "defect": true,
+          "detail": "{'mount_before': '2961', 'mount_after': '2961', 'pids_before': ['3332:119034313'], 'pids_after': ['3406:119034675']}"
+        },
+        {
+          "name": "normal hot restart: CSI state tracks new FUSE PID",
+          "ok": true,
+          "defect": true,
+          "detail": "{'new_pid': 3406, 'entry': {'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/597806ddfc4cc5bb76007561bfc1ba84/fuse-mount', 'fs-path': '/csi-stability/e4-20261217-104955/e4-07/vol', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 3406, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/e4-20261217-104955/e4-07/vol@pvc-9bb1291d-4105-4b03-ba83-b98359b7167e']}}"
+        },
+        {
+          "name": "normal hot restart: single FUSE/mount/state consistent",
+          "ok": true,
+          "defect": true,
+          "detail": "{'issues': [], 'secret_exists': True, 'entries': [{'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/597806ddfc4cc5bb76007561bfc1ba84/fuse-mount', 'fs-path': '/csi-stability/e4-20261217-104955/e4-07/vol', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 3406, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/e4-20261217-104955/e4-07/vol@pvc-9bb1291d-4105-4b03-ba83-b98359b7167e']}], 'procs': ['root        3406       1  0 02:55 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/e4-20261217-104955/e4-07/vol --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/597806ddfc4cc5bb76007561bfc1ba84/fuse-mount'], 'mnt_paths': ['/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/597806ddfc4cc5bb76007561bfc1ba84/fuse-mount'], 'mountinfo': {'/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/597806ddfc4cc5bb76007561bfc1ba84/fuse-mount': [{'id': '2961', 'parent': '30', 'dev': '0:84', 'major': '0', 'minor': '84', 'root': '/', 'mnt': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/597806ddfc4cc5bb76007561bfc1ba84/fuse-mount', 'opts': 'rw,relatime', 'fstype': 'fuse.curvinefs', 'source': 'curvinefs', 'super_opts': 'rw,user_id=0,group_id=0,default_permissions,allow_other', 'raw': '2961 30 0:84 / /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/597806ddfc4cc5bb76007561bfc1ba84/fuse-mount rw,relatime shared:1076 - fuse.curvinefs curvinefs rw,user_id=0,group_id=0,default_permissions,allow_other'}]}}"
+        },
+        {
+          "name": "normal hot restart completes within T_recover from trigger",
+          "ok": true,
+          "defect": true,
+          "detail": "{'ok': True, 'pid': 3406, 'line': 'root        3406       1  0 02:55 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/e4-20261217-104955/e4-07/vol --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/597806ddfc4cc5bb76007561bfc1ba84/fuse-mount', 'elapsed': 0.17}"
+        },
+        {
+          "name": "data intact and writable after backend+hot-restart combo",
+          "ok": true,
+          "defect": true,
+          "detail": "{'ok': True, 'read': {'ok': True, 'rc': 0, 'out': 'e4-07-baseline', 'err': '', 'errno': 'OK', 'elapsed': 0.083}, 'write_read': True, 'elapsed': 1.35}"
+        }
+      ],
+      "notes": [
+        "E4-07 executes D1 direct SIGUSR1; D2 CSI orchestration trigger awaits upstream interface",
+        "duration=29.1s"
+      ],
+      "metrics": {
+        "hot_restart": {
+          "old_pid": 3332,
+          "new_pid": 3406,
+          "ok": true,
+          "elapsed": 0.17,
+          "mode": "D1"
+        },
+        "pod_recreated": false,
+        "restage_triggered": false,
+        "timings": {
+          "fault_to_backend_healthy": 3.734,
+          "backend_to_recovered": 2.955,
+          "recreate_to_recovered": null,
+          "fault_to_recovered": 6.689
+        }
+      },
+      "timeline": [
+        {
+          "at": "2026-12-17T10:55:53+0800",
+          "elapsed": 0.0,
+          "event": "fault_start",
+          "services": [
+            "worker"
+          ],
+          "style": "stop"
+        },
+        {
+          "at": "2026-12-17T10:55:54+0800",
+          "elapsed": 1.077,
+          "event": "hot_restart_trigger"
+        },
+        {
+          "at": "2026-12-17T10:55:57+0800",
+          "elapsed": 3.734,
+          "event": "backend_healthy",
+          "ok": true
+        },
+        {
+          "at": "2026-12-17T10:56:00+0800",
+          "elapsed": 6.689,
+          "event": "recovered",
+          "via": "hot_restart"
+        }
+      ]
+    },
+    {
+      "case": "E4-08",
+      "title": "连续后端重启/EIO 注入与可观测性",
+      "mode": "E",
+      "method": "集群集成(embedded)",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "baseline V1/P1 running with writable volume",
+          "ok": true,
+          "defect": true,
+          "detail": "{'bound': True, 'running': True, 'base_write': True, 'handle': '8e9746a4@/csi-stability/e4-20261217-104955/e4-08/vol@pvc-c894f931-6d69-48e1-ba6e-92fc01939e5e'}"
+        },
+        {
+          "name": "round 1: worker restart ready",
+          "ok": true,
+          "defect": true,
+          "detail": "{'stop_rc': 0, 'start_rc': 0, 'ready': {'ok': True, 'elapsed': 0.01, 'states': {'worker': {'service': 'worker', 'container': 'curvine-worker', 'port': 8997, 'exists': True, 'running': True, 'status': 'running', 'started_at': '2026-12-17T02:56:30.156639533Z', 'restart_count': 0, 'error': ''}}}}"
+        },
+        {
+          "name": "round 1: I/O recovers within T_recover without Pod recreation",
+          "ok": true,
+          "defect": true,
+          "detail": "{'ok': True, 'read': {'ok': True, 'rc': 0, 'out': 'e4-08-baseline', 'err': '', 'errno': 'OK', 'elapsed': 0.082}, 'write_read': True, 'elapsed': 1.33}"
+        },
+        {
+          "name": "round 1: single FUSE/mount/state consistent",
+          "ok": true,
+          "defect": true,
+          "detail": "{'issues': [], 'secret_exists': True, 'entries': [{'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/236c3e931b94bcb767f01eb1b1013409/fuse-mount', 'fs-path': '/csi-stability/e4-20261217-104955/e4-08/vol', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 3543, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/e4-20261217-104955/e4-08/vol@pvc-c894f931-6d69-48e1-ba6e-92fc01939e5e']}], 'procs': ['root        3543       1  0 02:56 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/e4-20261217-104955/e4-08/vol --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/236c3e931b94bcb767f01eb1b1013409/fuse-mount'], 'mnt_paths': ['/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/236c3e931b94bcb767f01eb1b1013409/fuse-mount'], 'mountinfo': {'/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/236c3e931b94bcb767f01eb1b1013409/fuse-mount': [{'id': '2957', 'parent': '30', 'dev': '0:84', 'major': '0', 'minor': '84', 'root': '/', 'mnt': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/236c3e931b94bcb767f01eb1b1013409/fuse-mount', 'opts': 'rw,relatime', 'fstype': 'fuse.curvinefs', 'source': 'curvinefs', 'super_opts': 'rw,user_id=0,group_id=0,default_permissions,allow_other', 'raw': '2957 30 0:84 / /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/236c3e931b94bcb767f01eb1b1013409/fuse-mount rw,relatime shared:1076 - fuse.curvinefs curvinefs rw,user_id=0,group_id=0,default_permissions,allow_other'}]}}"
+        },
+        {
+          "name": "round 2: abort executed",
+          "ok": true,
+          "defect": true,
+          "detail": "aborted:/proc/1/root/sys/fs/fuse/connections/84"
+        },
+        {
+          "name": "round 2: B1 recovery via Pod recreation",
+          "ok": true,
+          "defect": true,
+          "detail": "{'ok': True, 'old_pod': 'pod-v1', 'new_pod': 'pod-v1-r2', 'running': True, 'running_elapsed': 1.36, 'elapsed': 1.6, 'read': {'ok': True, 'rc': 0, 'out': 'e4-08-baseline', 'err': '', 'errno': 'OK', 'elapsed': 0.082}, 'read_ok': True, 'write_read': True}"
+        },
+        {
+          "name": "round 2: data intact/writable after Pod recreation",
+          "ok": true,
+          "defect": true,
+          "detail": "{'recreate': {'ok': True, 'old_pod': 'pod-v1', 'new_pod': 'pod-v1-r2', 'running': True, 'running_elapsed': 1.36, 'elapsed': 1.6, 'read': {'ok': True, 'rc': 0, 'out': 'e4-08-baseline', 'err': '', 'errno': 'OK', 'elapsed': 0.082}, 'read_ok': True, 'write_read': True}, 'io': {'ok': True, 'read': {'ok': True, 'rc': 0, 'out': 'e4-08-baseline', 'err': '', 'errno': 'OK', 'elapsed': 0.093}, 'write_read': True, 'elapsed': 0.26}}"
+        },
+        {
+          "name": "round 2: single FUSE/mount/state consistent",
+          "ok": true,
+          "defect": true,
+          "detail": "{'issues': [], 'secret_exists': True, 'entries': [{'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/236c3e931b94bcb767f01eb1b1013409/fuse-mount', 'fs-path': '/csi-stability/e4-20261217-104955/e4-08/vol', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 3706, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/e4-20261217-104955/e4-08/vol@pvc-c894f931-6d69-48e1-ba6e-92fc01939e5e']}], 'procs': ['root        3706       1  0 02:56 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/e4-20261217-104955/e4-08/vol --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/236c3e931b94bcb767f01eb1b1013409/fuse-mount'], 'mnt_paths': ['/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/236c3e931b94bcb767f01eb1b1013409/fuse-mount'], 'mountinfo': {'/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/236c3e931b94bcb767f01eb1b1013409/fuse-mount': [{'id': '2939', 'parent': '30', 'dev': '0:111', 'major': '0', 'minor': '111', 'root': '/', 'mnt': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/236c3e931b94bcb767f01eb1b1013409/fuse-mount', 'opts': 'rw,relatime', 'fstype': 'fuse.curvinefs', 'source': 'curvinefs', 'super_opts': 'rw,user_id=0,group_id=0,default_permissions,allow_other', 'raw': '2939 30 0:111 / /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/236c3e931b94bcb767f01eb1b1013409/fuse-mount rw,relatime shared:1077 - fuse.curvinefs curvinefs rw,user_id=0,group_id=0,default_permissions,allow_other'}]}}"
+        },
+        {
+          "name": "round 3: worker restart ready",
+          "ok": true,
+          "defect": true,
+          "detail": "{'stop_rc': 0, 'start_rc': 0, 'ready': {'ok': True, 'elapsed': 0.01, 'states': {'worker': {'service': 'worker', 'container': 'curvine-worker', 'port': 8997, 'exists': True, 'running': True, 'status': 'running', 'started_at': '2026-12-17T02:56:43.227353312Z', 'restart_count': 0, 'error': ''}}}}"
+        },
+        {
+          "name": "round 3: I/O recovers within T_recover without Pod recreation",
+          "ok": true,
+          "defect": true,
+          "detail": "{'ok': True, 'read': {'ok': True, 'rc': 0, 'out': 'e4-08-baseline', 'err': '', 'errno': 'OK', 'elapsed': 0.079}, 'write_read': True, 'elapsed': 1.32}"
+        },
+        {
+          "name": "round 3: single FUSE/mount/state consistent",
+          "ok": true,
+          "defect": true,
+          "detail": "{'issues': [], 'secret_exists': True, 'entries': [{'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/236c3e931b94bcb767f01eb1b1013409/fuse-mount', 'fs-path': '/csi-stability/e4-20261217-104955/e4-08/vol', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 3706, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/e4-20261217-104955/e4-08/vol@pvc-c894f931-6d69-48e1-ba6e-92fc01939e5e']}], 'procs': ['root        3706       1  0 02:56 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/e4-20261217-104955/e4-08/vol --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/236c3e931b94bcb767f01eb1b1013409/fuse-mount'], 'mnt_paths': ['/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/236c3e931b94bcb767f01eb1b1013409/fuse-mount'], 'mountinfo': {'/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/236c3e931b94bcb767f01eb1b1013409/fuse-mount': [{'id': '2939', 'parent': '30', 'dev': '0:111', 'major': '0', 'minor': '111', 'root': '/', 'mnt': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/236c3e931b94bcb767f01eb1b1013409/fuse-mount', 'opts': 'rw,relatime', 'fstype': 'fuse.curvinefs', 'source': 'curvinefs', 'super_opts': 'rw,user_id=0,group_id=0,default_permissions,allow_other', 'raw': '2939 30 0:111 / /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/236c3e931b94bcb767f01eb1b1013409/fuse-mount rw,relatime shared:1077 - fuse.curvinefs curvinefs rw,user_id=0,group_id=0,default_permissions,allow_other'}]}}"
+        },
+        {
+          "name": "final state consistent after multiple fault/recovery cycles",
+          "ok": true,
+          "defect": true,
+          "detail": "{'issues': [], 'secret_exists': True, 'entries': [{'mnt-path': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/236c3e931b94bcb767f01eb1b1013409/fuse-mount', 'fs-path': '/csi-stability/e4-20261217-104955/e4-08/vol', 'master-addrs': '<node-ip>:8995', 'cluster-id': '8e9746a4', 'fuse-pid': 3706, 'ref-count': 1, 'volumes': ['8e9746a4@/csi-stability/e4-20261217-104955/e4-08/vol@pvc-c894f931-6d69-48e1-ba6e-92fc01939e5e']}], 'procs': ['root        3706       1  0 02:56 ?        00:00:00 /opt/curvine/curvine-fuse --master-addrs <node-ip>:8995 --fs-path /csi-stability/e4-20261217-104955/e4-08/vol --mnt-path /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/236c3e931b94bcb767f01eb1b1013409/fuse-mount'], 'mnt_paths': ['/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/236c3e931b94bcb767f01eb1b1013409/fuse-mount'], 'mountinfo': {'/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/236c3e931b94bcb767f01eb1b1013409/fuse-mount': [{'id': '2939', 'parent': '30', 'dev': '0:111', 'major': '0', 'minor': '111', 'root': '/', 'mnt': '/var/lib/kubelet/plugins/kubernetes.io/csi/curvine/236c3e931b94bcb767f01eb1b1013409/fuse-mount', 'opts': 'rw,relatime', 'fstype': 'fuse.curvinefs', 'source': 'curvinefs', 'super_opts': 'rw,user_id=0,group_id=0,default_permissions,allow_other', 'raw': '2939 30 0:111 / /var/lib/kubelet/plugins/kubernetes.io/csi/curvine/236c3e931b94bcb767f01eb1b1013409/fuse-mount rw,relatime shared:1077 - fuse.curvinefs curvinefs rw,user_id=0,group_id=0,default_permissions,allow_other'}]}}"
+        },
+        {
+          "name": "no leaked workload Pods across cycles",
+          "ok": true,
+          "defect": true,
+          "detail": "{'pods': ['pod-v1-r2'], 'expected': 'pod-v1-r2'}"
+        }
+      ],
+      "notes": [
+        "duration=41.5s"
+      ],
+      "metrics": {
+        "rounds": [
+          {
+            "round": 1,
+            "fault": "worker-restart",
+            "fuse_alive": true,
+            "connection_dead": false,
+            "old_pids": [
+              "3543:119037834"
+            ],
+            "old_mount_id": "2957",
+            "pod_recreated": false,
+            "new_pids": [
+              "3543:119037834"
+            ],
+            "new_mount_id": "2957",
+            "errno_counts": {
+              "EIO": 1
+            },
+            "timings": {
+              "fault_to_backend_healthy": 2.326,
+              "backend_to_recovered": 2.238,
+              "recreate_to_recovered": null,
+              "fault_to_recovered": 4.565
+            }
+          },
+          {
+            "round": 2,
+            "fault": "fuse-abort",
+            "fuse_alive": false,
+            "connection_dead": false,
+            "old_pids": [
+              "3543:119037834"
+            ],
+            "old_mount_id": "2957",
+            "pod_recreated": true,
+            "new_pids": [
+              "3706:119038981"
+            ],
+            "new_mount_id": "2939",
+            "errno_counts": {
+              "ENOTCONN": 1
+            },
+            "timings": {
+              "fault_to_backend_healthy": null,
+              "backend_to_recovered": null,
+              "recreate_to_recovered": 1.604,
+              "fault_to_recovered": 4.014
+            }
+          },
+          {
+            "round": 3,
+            "fault": "worker-restart",
+            "fuse_alive": true,
+            "connection_dead": false,
+            "old_pids": [
+              "3706:119038981"
+            ],
+            "old_mount_id": "2939",
+            "pod_recreated": false,
+            "new_pids": [
+              "3706:119038981"
+            ],
+            "new_mount_id": "2939",
+            "errno_counts": {
+              "EIO": 1
+            },
+            "timings": {
+              "fault_to_backend_healthy": 2.328,
+              "backend_to_recovered": 2.159,
+              "recreate_to_recovered": null,
+              "fault_to_recovered": 4.487
+            }
+          }
+        ],
+        "rounds_total": 3,
+        "pod_recreated_count": 1,
+        "errno_counts": {
+          "EIO": 2,
+          "ENOTCONN": 1
+        }
+      },
+      "timeline": [
+        {
+          "at": "2026-12-17T10:56:28+0800",
+          "elapsed": 14.912,
+          "event": "round_start",
+          "round": 1,
+          "fault": "worker-restart"
+        },
+        {
+          "at": "2026-12-17T10:56:34+0800",
+          "elapsed": 21.506,
+          "event": "round_end",
+          "round": 1,
+          "fault": "worker-restart",
+          "pod_recreated": false,
+          "recovered": 4.565
+        },
+        {
+          "at": "2026-12-17T10:56:34+0800",
+          "elapsed": 21.506,
+          "event": "round_start",
+          "round": 2,
+          "fault": "fuse-abort"
+        },
+        {
+          "at": "2026-12-17T10:56:41+0800",
+          "elapsed": 27.92,
+          "event": "round_end",
+          "round": 2,
+          "fault": "fuse-abort",
+          "pod_recreated": true,
+          "recovered": 4.014
+        },
+        {
+          "at": "2026-12-17T10:56:41+0800",
+          "elapsed": 27.92,
+          "event": "round_start",
+          "round": 3,
+          "fault": "worker-restart"
+        },
+        {
+          "at": "2026-12-17T10:56:47+0800",
+          "elapsed": 34.499,
+          "event": "round_end",
+          "round": 3,
+          "fault": "worker-restart",
+          "pod_recreated": false,
+          "recovered": 4.487
+        }
+      ]
+    }
+  ],
+  "contract": "B1",
+  "preflight": {
+    "mode": "embedded",
+    "node_pod": "curvine-csi-node-lttcl",
+    "backend": {
+      "ok": true,
+      "elapsed": 0.03,
+      "states": {
+        "master": {
+          "service": "master",
+          "container": "curvine-master",
+          "port": 8995,
+          "exists": true,
+          "running": true,
+          "status": "running",
+          "started_at": "2026-12-17T01:39:45.469574649Z",
+          "restart_count": 0,
+          "error": ""
+        },
+        "worker": {
+          "service": "worker",
+          "container": "curvine-worker",
+          "port": 8997,
+          "exists": true,
+          "running": true,
+          "status": "running",
+          "started_at": "2026-12-17T01:43:38.638124495Z",
+          "restart_count": 0,
+          "error": ""
+        }
+      }
+    },
+    "host_helper": {
+      "ok": true,
+      "out": "host-helper-ok\nfuse-sysfs-ok"
+    },
+    "active_curvine_pvcs": [],
+    "issues": [],
+    "ok": true
+  },
+  "timeouts": {
+    "default": 120,
+    "backend": 120,
+    "recreate": 120,
+    "fuse_conn": 120,
+    "hot_restart": 120
+  },
+  "fault_config": {
+    "down_seconds": 2,
+    "rounds": 3,
+    "hot_restart_mode": "D1"
+  },
+  "backend_finally": {
+    "ok": true,
+    "elapsed": 0.02,
+    "states": {
+      "master": {
+        "service": "master",
+        "container": "curvine-master",
+        "port": 8995,
+        "exists": true,
+        "running": true,
+        "status": "running",
+        "started_at": "2026-12-17T02:52:37.937942074Z",
+        "restart_count": 0,
+        "error": ""
+      },
+      "worker": {
+        "service": "worker",
+        "container": "curvine-worker",
+        "port": 8997,
+        "exists": true,
+        "running": true,
+        "status": "running",
+        "started_at": "2026-12-17T02:56:43.227353312Z",
+        "restart_count": 0,
+        "error": ""
+      }
+    },
+    "started": {}
+  }
+}

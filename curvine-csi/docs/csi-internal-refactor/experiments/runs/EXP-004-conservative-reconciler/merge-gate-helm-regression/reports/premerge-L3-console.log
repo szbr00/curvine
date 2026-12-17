@@ -1,0 +1,27 @@
+run_id=20261217-104533 base_fs=/csi-stability/l3-20261217-104533 mode=embedded snapshots=/home/myles/桌面/project/curvine-csi/env/reports/snapshots/20261217-104533
+[L3-01] embedded 单挂载点热重启（D1 基线） ...
+[L3-01] PASS (71.5s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L3-20261217-104533.md
+[L3-02] embedded 多挂载点/共享挂载隔离热重启（D1 基线） ...
+[L3-02] PASS (62.6s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L3-20261217-104533.md
+[L3-03] standalone 挂载 Pod SIGUSR1 现状基线 ...
+[L3-03] SKIP (0.1s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L3-20261217-104533.md
+[L3-06] 热重启后新建卷/新 Pod 复用与隔离（D1 基线） ...
+[L3-06] PASS (59.1s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L3-20261217-104533.md
+[L3-14] 热重启参数与客户端配置一致性（D1 基线） ...
+[L3-14] PASS (36.8s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L3-20261217-104533.md
+[L3-15] 可观测性、状态载体与状态文件清理（D1 基线） ...
+[L3-15] OBSERVE(现状基线) (21.0s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/L3-20261217-104533.md
+report: /home/myles/桌面/project/curvine-csi/env/reports/L3-20261217-104533.md
+summary:
+L3-01: PASS
+L3-02: PASS
+L3-03: SKIP
+L3-06: PASS
+L3-14: PASS
+L3-15: OBSERVE(现状基线)

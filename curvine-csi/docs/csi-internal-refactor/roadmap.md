@@ -10,7 +10,7 @@
 | Phase 1a | EXP-001 | P1-5 静态 PV 清理与不透明卷查找 | 低 | 已完成（EXP-001，tag `exp-csi-refactor-phase1a`） |
 | Phase 1b | EXP-002 | P1-4 sidecar 版本对齐与 L1-04 验收口径 | 低-中 | 已完成（EXP-002，tag `exp-csi-refactor-phase1b`） |
 | Phase 2 | EXP-003 | 低风险核心重构：精确身份、per-mount 串行化、FuseSupervisor、清理错误语义、controller/node 懒初始化 | 中 | 已完成（EXP-003，tag `exp-csi-refactor-phase2`） |
-| Phase 3 | EXP-004 / EXP-004S | 保守 Reconciler/GC 与状态快照校验（Secret 仍为同步权威） | 中-高 | 已完成（EXP-004 + EXP-004S，tag `exp-csi-refactor-phase3` / `exp-csi-refactor-phase3-supplement`） |
+| Phase 3 | EXP-004 / EXP-004S / EXP-004M | 保守 Reconciler/GC 与状态快照校验（Secret 仍为同步权威），并完成 Helm 部署与合并前全量回归门禁 | 中-高 | 已完成（EXP-004 + EXP-004S + EXP-004M，tag `exp-csi-refactor-phase3` / `exp-csi-refactor-phase3-supplement` / `exp-csi-refactor-phase3-merge-gate`） |
 | Phase 4 | EXP-005 | 可选异步投影、节点本地 journal、更快 GC | 高 | 有条件探索（需 G-2、G-4 通过） |
 
 ## Phase 0：基线冻结（已完成）
@@ -121,6 +121,13 @@ external-provisioner v1.6.0 与 v5.0.1 均使用 `connection.OnConnectionLoss(co
 - 回归：L0/L1/L2-12/L3 子集/E4-00～E4-08 全通过，补充 L2-01/L2-02 验证 Secret 丢失/陈旧读保守跳过与重建路径；L0-12 已知 P2-1、L1 standalone SKIP、L3-15 已知 P2-4 OBSERVE 与旧口径一致；回归后 Secret 为空 `mounts:[]`、宿主无 FUSE/mount/测试 Pod 残留。
 - EXP-004 当时残余：未执行多小时空载 soak 与集群级孤儿挂载注入 harness（已由下方 EXP-004S 补充闭合）；HealthChecker 30s 周期与 probe 超时 goroutine 残留未变；P2-1/P2-4/controller HA 保留。回退点：`exp-csi-refactor-phase2`（`c8289d3`）或基线 `csi-stability-savepoint-r4`；阶段 tag `exp-csi-refactor-phase3`（本地，未推送）。
 - 补充验证（EXP-004S，2026-12-17）：TDD 新增 harness 单测与 L2-13/L2-14；54 项 harness 单测通过，L2-13 真实 FUSE 零引用状态挂载与 runtime orphan 经 `pending→ok` 稳定窗口自动清理、staging 基目录外不触碰、引用中 baseline 不受影响（清理收敛 57.17s）；L2-14 600s 空载 soak（39 样本）无 FUSE/mount/state 泄漏、无重启/PID 变化、读写正常，结束后无残留。详见 [supplement-cluster-soak](./experiments/runs/EXP-004-conservative-reconciler/supplement-cluster-soak/README.md)；tag `exp-csi-refactor-phase3-supplement`（本地，未推送）。
+
+### 合并前门禁（EXP-004M，2026-12-17）
+
+- 镜像 `c67bcba7-r8`（代码 `6e0a631`）；Helm chart `curvine-csi-0.2.0-alpha` 由上游 `CurvineIO/curvine-helm`（`034a625`）复制到工作区 `env/helm/curvine-csi` 并本地适配：controller 独立 `controller.mountMode`（默认 embedded）、移除无职责 `csi-attacher`、node 补充 `FUSE_STAGING_BASE_DIR`/`STANDALONE_HOST_MOUNT_BASE_DIR` env、移除未实现 metrics 9002 端口、`preStop` 使用 `rm -f /csi/csi.sock`；部署值见 `env/helm/values-local-embedded.yaml`。
+- Helm `lint` 0 failed、`package` 生成 tgz、`upgrade --install` release `curvine-csi` deployed，controller/node 3/3 Running；安装前清理旧 kubectl 对象，保留 Secret/ConfigMap/StorageClass 与后端。
+- 回归：harness 54 单测 OK、Go `pkg/csi` 单测 8.459s OK、L0-01～11 PASS（L0-12 已知 P2-1）、L1 全部可用项 PASS（standalone SKIP）、L2-01/02/07/09/12/13/14 PASS（L2-13 55.21s 清理、L2-14 默认 120s soak PASS）、L3-01/02/06/14 PASS（L3-15 OBSERVE、standalone SKIP）、E4-00～08 PASS（`pod_recreated_count=1`）；回归后 Secret 空 `mounts:[]`、无 PV/FUSE/mount 残留。
+- 记录见 [merge-gate-helm-regression](./experiments/runs/EXP-004-conservative-reconciler/merge-gate-helm-regression/README.md)；tag `exp-csi-refactor-phase3-merge-gate`（本地，未推送）。
 
 ## Phase 4：可选探索（EXP-005）
 

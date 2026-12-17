@@ -1,0 +1,39 @@
+run_id=20261217-104955 base_fs=/csi-stability/e4-20261217-104955 mode=embedded snapshots=/home/myles/桌面/project/curvine-csi/env/reports/snapshots/20261217-104955
+[E4-00] embedded 注入与观测能力预检 ...
+[E4-00] PASS (22.7s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/E4-20261217-104955.md
+[E4-01] embedded worker 单次重启 ...
+[E4-01] PASS (25.0s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/E4-20261217-104955.md
+[E4-02] embedded master 单次重启 ...
+[E4-02] PASS (60.1s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/E4-20261217-104955.md
+[E4-03] embedded master+worker 同时中断与恢复 ...
+[E4-03] PASS (47.5s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/E4-20261217-104955.md
+[E4-04] 后端重启期间卷生命周期并发 ...
+[E4-04] PASS (41.7s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/E4-20261217-104955.md
+[E4-05] embedded FUSE connection abort/EIO 注入（存量卷） ...
+[E4-05] PASS (30.2s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/E4-20261217-104955.md
+[E4-06] FUSE EIO/连接中止后新建/重建与清理 ...
+[E4-06] PASS (61.6s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/E4-20261217-104955.md
+[E4-07] 后端中断 + FUSE SIGUSR1 热重启组合（D1） ...
+[E4-07] PASS (29.1s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/E4-20261217-104955.md
+[E4-08] 连续后端重启/EIO 注入与可观测性 ...
+[E4-08] PASS (41.5s)
+report: /home/myles/桌面/project/curvine-csi/env/reports/E4-20261217-104955.md
+report: /home/myles/桌面/project/curvine-csi/env/reports/E4-20261217-104955.md
+summary:
+E4-00: PASS
+E4-01: PASS
+E4-02: PASS
+E4-03: PASS
+E4-04: PASS
+E4-05: PASS
+E4-06: PASS
+E4-07: PASS
+E4-08: PASS

@@ -1,6 +1,6 @@
 # embedded 模式上下游契约、能力、容量与并发清单
 
-> 状态：Phase 0 契约冻结（2026-12-16）；Phase 1a/EXP-001 已更新 P1-5 与 Stage 引用事实；Phase 1b/EXP-002 已更新控制面部署与 L1-04 故障域事实；Phase 2/EXP-003 已更新不透明查找、per-mount 串行化、清理错误语义与懒初始化事实；Phase 3/EXP-004 已更新状态快照校验、Secret 冲突重试、保守协调器与后台停止事实；Phase 3 补充 EXP-004S 已补充 L2-13 集群孤儿注入与 L2-14 600s 空载 soak 事实
+> 状态：Phase 0 契约冻结（2026-12-16）；Phase 1a/EXP-001 已更新 P1-5 与 Stage 引用事实；Phase 1b/EXP-002 已更新控制面部署与 L1-04 故障域事实；Phase 2/EXP-003 已更新不透明查找、per-mount 串行化、清理错误语义与懒初始化事实；Phase 3/EXP-004 已更新状态快照校验、Secret 冲突重试、保守协调器与后台停止事实；Phase 3 补充 EXP-004S 已补充 L2-13 集群孤儿注入与 L2-14 600s 空载 soak 事实；合并前门禁 EXP-004M 已补充镜像 `c67bcba7-r8` + Helm chart `0.2.0-alpha` 实际安装与 L0～L3/E4 全量回归事实
 > 基线代码：`da827bcce911d25cd6a0852c6d1e91f26bcc676d`（tag：`csi-stability-savepoint-r4`）
 > 实验分支：`exp/csi-internal-refactor`
 > 用途：作为内部重构开始前的**行为等价契约与容量/并发底线**。Phase 1/2 的任何结构调整都必须逐项对照本清单；改变某条“当前事实”时必须在新实验记录中明确写出决策与迁移影响，不能把工程实现降级为玩具实现。
