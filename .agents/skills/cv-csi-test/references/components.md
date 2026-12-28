@@ -107,7 +107,7 @@ metadata:
 provisioner: curvine
 reclaimPolicy: Delete
 volumeBindingMode: Immediate
-allowVolumeExpansion: true
+allowVolumeExpansion: false  # Volume expansion (online or offline) is not supported
 parameters:
   master-addrs: "m0:8995,m1:8995,m2:8995"  # Required
   fs-path: "/test-data"                      # Required

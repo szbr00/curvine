@@ -77,7 +77,7 @@ func NewDriver(endpoint string, nodeID string) *Driver {
 
 	mountMode := os.Getenv("MOUNT_MODE")
 	if mountMode == "" {
-		mountMode = mountModeStandalone
+		mountMode = mountModeEmbedded
 	}
 	klog.Infof("RequestID: %s, Deferring node service initialization (MOUNT_MODE=%s)", requestID, mountMode)
 
@@ -99,7 +99,7 @@ func (d *Driver) getNodeServer() (NodeServer, error) {
 
 	mode := d.mountMode
 	if mode == "" {
-		mode = mountModeStandalone
+		mode = mountModeEmbedded
 	}
 	factory := d.nodeFactory
 	switch mode {

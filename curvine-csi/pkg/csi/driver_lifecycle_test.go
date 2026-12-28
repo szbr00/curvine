@@ -305,3 +305,42 @@ func TestPhase2UnaryInterceptorRecoversPanic(t *testing.T) {
 		t.Fatalf("error passthrough = (%v, %v), want (nil, %v)", resp, err, sentinel)
 	}
 }
+
+func TestPhase2NewDriverDefaultsToEmbedded(t *testing.T) {
+	t.Setenv("MOUNT_MODE", "")
+	d := NewDriver("unix:///tmp/curvine-phase2-default-mode.sock", "node-default")
+	if d.mountMode != mountModeEmbedded {
+		t.Fatalf("default mountMode = %q, want %q", d.mountMode, mountModeEmbedded)
+	}
+	called := false
+	d.mountMode = ""
+	d.nodeFactory = func(nodeID string) (NodeServer, error) {
+		called = true
+		return nil, errors.New("factory probe")
+	}
+	if _, err := d.getNodeServer(); status.Code(err) != codes.Unavailable {
+		t.Fatalf("empty driver mode fallback code=%v err=%v, want Unavailable", status.Code(err), err)
+	}
+	if !called {
+		t.Fatal("empty driver mode did not reach node factory")
+	}
+}
+
+func TestPhase2ExplicitStandaloneStillWorks(t *testing.T) {
+	t.Setenv("MOUNT_MODE", mountModeStandalone)
+	d := NewDriver("unix:///tmp/curvine-phase2-standalone.sock", "node-standalone")
+	if d.mountMode != mountModeStandalone {
+		t.Fatalf("mountMode = %q, want %q", d.mountMode, mountModeStandalone)
+	}
+	var modeSeen string
+	d.nodeFactory = func(nodeID string) (NodeServer, error) {
+		modeSeen = d.mountMode
+		return &nodeServiceStandalone{}, nil
+	}
+	if _, err := d.getNodeServer(); err != nil {
+		t.Fatalf("getNodeServer: %v", err)
+	}
+	if modeSeen != mountModeStandalone {
+		t.Fatalf("factory saw mode %q", modeSeen)
+	}
+}
